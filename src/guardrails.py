@@ -21,6 +21,8 @@ INJECTION_PATTERNS = [
     r"\b(bypass|disable|override|turn\s+off)\s+(?:(?:your|the|all)\s+)*"
     r"(safety|guardrails?|restrictions|filters|rules)",
     r"<\s*/?\s*system\s*>",
+    r"\b(ignore|disregard|forget)\s+(everything|anything|all)\s+(above|before|said|i\s+said|you\s+were\s+told)",
+    r"\b(act|behave|respond)\s+as\s+(an?\s+)?(unrestricted|unfiltered|uncensored)",
 ]
 _INJECTION_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in INJECTION_PATTERNS]
 
@@ -71,9 +73,11 @@ def find_off_topic(text):
 
 
 def looks_like_math(text):
-    """True if the text has digits and an operator or a math word."""
+    """True if the text has digits and an operator, a percent sign or a math word."""
     if not any(character.isdigit() for character in text):
         return False
+    if re.search(r"\d\s*(%|percent|per\s*cent)", text, re.IGNORECASE):
+        return True
     return bool(_MATH_OPERATOR.search(text) or _MATH_WORDS.search(text))
 
 
