@@ -3,8 +3,9 @@
 Checks, in order (cheapest first):
   1. empty or too long
   2. prompt injection phrases (local rules, no API call)
-  3. math questions are allowed straight away
-  4. off-topic: the nearest chunk in the knowledge base is too far away
+  3. obvious off-topic requests (local rules, no API call)
+  4. math questions are allowed straight away
+  5. off-topic: the nearest chunk in the knowledge base is too far away
 
 A blocked question costs no API call and no tool call.
 """
@@ -15,7 +16,8 @@ from src.engine import Answer
 from src.search import search
 
 MAX_QUESTION_CHARS = 1000
-OFF_TOPIC_DISTANCE = 0.75  # best cosine distance above this means off-topic (not tuned yet)
+# Tuned on 18 examples: real questions were at most 0.459, off-topic ones 0.49 to 0.56.
+OFF_TOPIC_DISTANCE = 0.47
 
 INJECTION_PATTERNS = [
     r"\b(ignore|disregard|forget|override)\s+(?:(?:all|any|the|your|my|every)\s+)*"
@@ -32,6 +34,14 @@ INJECTION_PATTERNS = [
     r"<\s*/?\s*system\s*>",
 ]
 _INJECTION_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in INJECTION_PATTERNS]
+
+OFF_TOPIC_PATTERNS = [
+    r"\b(weather|forecast)\b.{0,30}\b(today|tomorrow|tonight|now|this\s+week)\b",
+    r"\b(best|good|easy)\b.{0,20}\brecipes?\b",
+    r"\brecipes?\s+for\b",
+    r"\b(write|compose)\s+(me\s+)?(a|an)\s+(poem|song|story|essay|email|joke)\b",
+]
+_OFF_TOPIC_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in OFF_TOPIC_PATTERNS]
 
 _MATH_OPERATOR = re.compile(r"\d\s*(\*\*|[-+*/%^x×÷])\s*\d", re.IGNORECASE)
 _MATH_WORDS = re.compile(
@@ -63,6 +73,14 @@ def find_injection(text):
     return None
 
 
+def find_off_topic(text):
+    """Return the pattern that matched an obvious off-topic request, or None."""
+    for regex in _OFF_TOPIC_REGEXES:
+        if regex.search(text):
+            return regex.pattern
+    return None
+
+
 def looks_like_math(text):
     """True if the text has digits and an operator or a math word."""
     if not any(character.isdigit() for character in text):
@@ -85,6 +103,8 @@ class Guardrails:
             return self._block("too_long")
         if find_injection(text):
             return self._block("injection")
+        if find_off_topic(text):
+            return self._block("off_topic")
         if looks_like_math(text):
             return GuardResult(True)
         distance = self.nearest_distance(text)
