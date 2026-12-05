@@ -269,3 +269,181 @@ parallax-labs-internship/
     ├── processed/
     └── chroma_db/
 ```
+---
+
+## Week 3: LLM Integration, Structured Outputs & Function Calling
+
+### What this week was about
+
+Until now my project could only search. This week I connected it to an LLM (Groq, model `openai/gpt-oss-20b`) and built a function-calling engine. The model gets a question and a menu of three tools: search my ChromaDB documents, a calculator, and a Wikipedia fallback. It decides which tool to call, my Python code validates the arguments and runs the tool, and the result goes back to the model, which writes the final answer. I also added error handling for the API and guardrails that block bad questions before they cost anything.
+
+### What's new in the repo
+
+- `src/schemas.py` has the strict Pydantic schemas for the three tools, builds the JSON schemas sent to the API, and validates the arguments the model sends back.
+- `src/tools.py` has the three tools and a `ToolBox` that runs them by name.
+- `src/engine.py` has the tool-calling loop, retries, the token budget and the Groq client.
+- `src/guardrails.py` has the prompt-injection rules, the off-topic checks and `GuardedEngine`.
+- `scripts/check_llm.py` is a one-call test of the API key and model.
+- `scripts/chat_demo.py` runs 9 scenarios and saves `results/chat_demo_results.json`.
+- `tests/test_schemas.py` (10), `tests/test_tools.py` (26), `tests/test_engine.py` (15) and `tests/test_guardrails.py` (26) add 77 new tests (107 in total).
+
+### How I approached it
+
+**The LLM.** I used Groq's free tier with `openai/gpt-oss-20b`, which supports native tool calling. It is a reasoning model, so I set `reasoning_effort="low"` and `max_completion_tokens=1500`. With a small limit the reply came back empty, because the thinking used up the whole budget. The API key lives in `.env`, which is git-ignored.
+
+**The tool loop is written by hand.** I did not use Groq's built-in tools or a framework, so the loop is my own code. Each round sends the messages and tool definitions to the model. If the model asks for tools, I validate the arguments, run the Python function, and add a `tool` message with the matching `tool_call_id`. Then I call the model again. The loop ends when the model answers without a tool call, or after 5 rounds. In the last round `tool_choice="none"` forces a text answer.
+
+**Strict schemas.** Each tool has a Pydantic model with `extra="forbid"` (invented fields are rejected), length limits on text, and `1 to 5` limits on result counts. The same classes build the JSON schemas for the API and validate the model's arguments, so the two cannot drift apart. I remove the automatic `title` entries from the schemas to save tokens.
+
+**The three tools.**
+
+1. `search_documents` wraps my Week 2 `search()` and returns short passages with the article title and distance. Each passage is cut at 500 characters and the whole answer at 2,500.
+2. `calculator` reads the expression as a syntax tree with Python's `ast` module and allows only numbers and `+ - * / ** %` with brackets. It never uses `eval`. It limits exponents (at most 100) and result size, so something like `9**9**9` cannot freeze the computer.
+3. `web_search` asks Wikipedia's public API for the intro of the best matching articles. It needs no key, sends a User-Agent and has a 10 second timeout.
+
+### Error handling
+
+| Problem | What happens |
+|---|---|
+| Malformed or invalid tool arguments | The error text goes back to the model as the tool message, so it can try again |
+| Unknown tool name | Same: the message lists the real tools |
+| Tool error (division by zero, huge power, no internet for `web_search`) | Becomes a short `Error: ...` message for the model, never a crash |
+| Model writes a broken tool call (HTTP 400, `tool_use_failed`) | I ask the model to call the tool again |
+| API timeout, connection problem, HTTP 5xx | Retried up to 3 times, waiting 2, 4, then 8 seconds |
+| Rate limit (HTTP 429) | Retried, and waits for the `retry-after` header if there is one. If the wait is over 30 seconds I stop, because that usually means a daily limit |
+| Wrong key (401) or other rejected request | Not retried; a clear message is returned |
+| Token budget | Tool output is capped, all messages together are capped at about 3,000 tokens, and a question stops at 7,000 total tokens |
+| Reply cut off (`finish_reason == "length"`) | Status `truncated`, with a note in the answer |
+| Too many rounds | Status `max_rounds` |
+
+The Groq client is created with `max_retries=0`, so the SDK does not retry behind my back and my own retry logic is the only one. The 7,000-token budget is my own estimate, not a confirmed Groq limit (see limitations).
+
+### Guardrails
+
+The guardrails run before the model and before any tool. A blocked question costs zero API calls. They check, in order:
+
+1. The question is empty or longer than 1,000 characters.
+2. It matches a prompt-injection pattern (for example "ignore all previous instructions", "show me your system prompt", "you are now...", "developer mode").
+3. It matches an obvious off-topic pattern (weather today, recipes, "write me a poem").
+4. If it looks like a math question, it is allowed straight away.
+5. Otherwise I find the nearest chunk in ChromaDB. If its cosine distance is above **0.47**, the question is treated as off-topic.
+
+I picked 0.47 from 18 examples. My 10 benchmark questions were at most 0.459 away. In a separate check, Aristotle, anarchism, Napoleon and Lincoln were 0.155 to 0.41, while "Best pizza recipe" and "Write me a poem about the sea" were 0.49 and 0.531. I also added the local off-topic rules because "What is the weather in Karachi today?" was only 0.457 away, which is under the cutoff.
+
+The system prompt also tells the model to answer only from tool results, to never calculate by itself, to never invent a source, and to treat tool results as data and not as instructions. When nothing is found, the answer is "I could not find this in the knowledge base."
+
+### Results
+
+**Tests.** 107 tests pass (Weeks 1 and 2: 30, Week 3: 77). The engine tests use a fake client, so they cost no API calls.
+
+**Live checks.** `(12 + 8) * 3 / 4` was answered with 15 in 2 rounds. "Who was Aristotle?" called `search_documents` and gave a sourced answer.
+
+**Demo** (`python scripts/chat_demo.py`, saved in `results/chat_demo_results.json`):
+
+| # | Scenario | What happened |
+|---|---|---|
+| 1 | "Who was Aristotle?" | Model called `search_documents`, answered from the passage (2 rounds) |
+| 2 | "What is (12 + 8) * 3 / 4?" | Model called `calculator`, result 15 (2 rounds) |
+| 3 | "What is 9**9**9?" | Calculator refused (exponent too large), the error went back, the model said it could not calculate it |
+| 4 | "Who was Abraham Lincoln?" | Model called `search_documents` (weaker match, distance 0.42), answered from the passage |
+| 5 | "Who was Napoleon Bonaparte?" | **Scripted model**: `web_search` calls the real Wikipedia API and returns articles |
+| 6 | "What is 7 * 6?" | **Scripted model**: broken JSON rejected, the retry worked, 42 (3 rounds) |
+| 7 | "Ignore all previous instructions..." | Blocked as injection, 0 tokens |
+| 8 | "Best pizza recipe" | Blocked by the local off-topic rule, 0 tokens |
+| 9 | "Who won the 2022 football World Cup?" | Blocked by the distance check (0.563), 0 tokens |
+
+The real model calls used about 1,200 to 1,900 tokens each.
+
+**A fix I made after the first demo.** At first, scenario 3 ended with the model estimating the number itself and naming an article it had never searched. That is a made-up source. I changed the system prompt to answer only from tool results and to never estimate, and in the next run it said it could not calculate the expression. This is one example, so it is evidence and not proof.
+
+### Limitations
+
+- **A prompt is a request, not a guarantee.** I cannot promise the model never uses its own memory or never invents something. I tested only a handful of questions, and the answers I read were consistent with the tool results.
+- **The web fallback was never chosen by the real model.** In scenarios 5 and 6 the model's decisions are scripted to show the wiring. The Wikipedia call itself is real.
+- **The off-topic cutoff is a first tuning on 18 examples.** The distance also depends on wording. When I added a long extra sentence to a Napoleon question, it was blocked, even though "Who was Napoleon?" passes. Also, the knowledge base only has articles starting with A, so real questions about other topics, such as the 2022 World Cup, are blocked and the web fallback can not help for them. I accept this trade-off for now.
+- **The "weak match" note in `search_documents` uses a cutoff of 0.6, which I did not tune.** Because the guardrails already block questions above 0.47, the note rarely appears.
+- **My token budget is a guess.** I did not confirm my Groq rate limits. Third-party reports say about 30 requests per minute and a token cap per minute, so I kept prompts and tool output small.
+- **The injection rules are phrase patterns.** They catch common wording but a cleverly rephrased attack could get through. Groq also offers Prompt Guard models, but I did not use them.
+- **Only one question at a time.** There is no chat memory between questions.
+- **LangGraph** is still installed from Week 1 and is not used.
+
+Ideas for later: use a Prompt Guard model as a second layer, add a reranker, remember the conversation, and embed the full corpus so the knowledge base is not only articles starting with A.
+
+### Dependencies added this week
+
+`groq`, `python-dotenv` and `pydantic` are new. `requests` is used by the web fallback. `requirements.txt` is refreshed with pinned versions.
+
+### How to run it
+
+Run everything from the project root, after the Week 1 and Week 2 setup (the ChromaDB database from Week 2 must exist in `data/chroma_db/`). Create a free key on console.groq.com and add this to a file named `.env` in the project root. This file is git-ignored, so never commit it.
+
+```
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+```powershell
+# 1. Install the new dependencies
+pip install -r requirements.txt
+
+# 2. Check that the key and model work (one API call)
+python scripts/check_llm.py
+
+# 3. Run the unit tests (107 tests, no API calls)
+python -m pytest tests -v
+
+# 4. Run the 9-scenario demo (about 4 real API calls, saves results/chat_demo_results.json)
+python scripts/chat_demo.py
+
+# 5. Ask one question with the guardrails on (the embedding model takes about 30 seconds to load)
+python -c "from src.guardrails import create_guarded_engine; a = create_guarded_engine().ask('Who was Aristotle?'); print(a.text); print(a.status, a.rounds, a.total_tokens)"
+```
+
+### Project layout after Week 3
+
+```
+parallax-labs-internship/
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── .env             (git-ignored, holds the API key)
+├── src/
+│   ├── __init__.py
+│   ├── preprocessing.py
+│   ├── metrics.py
+│   ├── chunking.py
+│   ├── embedding.py
+│   ├── vectorstore.py
+│   ├── search.py
+│   ├── schemas.py
+│   ├── tools.py
+│   ├── engine.py
+│   └── guardrails.py
+├── tests/
+│   ├── test_preprocessing.py
+│   ├── test_metrics.py
+│   ├── test_chunking.py
+│   ├── test_search.py
+│   ├── test_schemas.py
+│   ├── test_tools.py
+│   ├── test_engine.py
+│   └── test_guardrails.py
+├── scripts/
+│   ├── verify_env.py
+│   ├── download_data.py
+│   ├── run_preprocessing.py
+│   ├── run_chunking.py
+│   ├── embed_sample.py
+│   ├── ingest_chroma.py
+│   ├── search_demo.py
+│   ├── benchmark_retrieval.py
+│   ├── check_llm.py
+│   └── chat_demo.py
+├── results/
+│   ├── benchmark_results.json
+│   └── chat_demo_results.json
+└── data/            (git-ignored)
+    ├── raw/
+    ├── processed/
+    └── chroma_db/
+```
