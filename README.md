@@ -275,8 +275,11 @@ parallax-labs-internship/
 
 ### What this week was about
 
-Until now my project could only search. This week I connected it to an LLM (Groq, model `openai/gpt-oss-20b`) and built a function-calling engine. The model gets a question and a menu of three tools: search my ChromaDB documents, a calculator, and a Wikipedia fallback. It decides which tool to call, my Python code validates the arguments and runs the tool, and the result goes back to the model, which writes the final answer. I also added error handling for the API and guardrails that block bad questions before they cost anything.
+Last week I made my documents searchable by meaning. This week I put an LLM on top of that search, so I can ask a question in plain English and the model decides what to do: look in my ChromaDB documents, use a calculator, or look the topic up on Wikipedia. The model only chooses. My own Python code checks what it asks for, runs the tool, and sends the result back so the model can write the answer.
 
+I also added error handling for API problems and guardrails that block prompt injections and off-topic questions before they cost any API call.
+
+By the end I had a working function-calling engine, 77 new unit tests (107 in total), and a demo that runs 9 scenarios.
 ### What's new in the repo
 
 - `src/schemas.py` has the strict Pydantic schemas for the three tools, builds the JSON schemas sent to the API, and validates the arguments the model sends back.
