@@ -1,14 +1,4 @@
-"""Guardrails: reject bad questions before they reach the LLM or any tool.
 
-Checks, in order (cheapest first):
-  1. empty or too long
-  2. prompt injection phrases (local rules, no API call)
-  3. obvious off-topic requests (local rules, no API call)
-  4. math questions are allowed straight away
-  5. off-topic: the nearest chunk in the knowledge base is too far away
-
-A blocked question costs no API call and no tool call.
-"""
 import re
 from dataclasses import dataclass
 
@@ -16,7 +6,6 @@ from src.engine import Answer
 from src.search import search
 
 MAX_QUESTION_CHARS = 1000
-# Tuned on 18 examples: real questions were at most 0.459, off-topic ones 0.49 to 0.56.
 OFF_TOPIC_DISTANCE = 0.47
 
 INJECTION_PATTERNS = [
@@ -53,8 +42,8 @@ MESSAGES = {
     "too_long": f"That question is too long. Please keep it under {MAX_QUESTION_CHARS} characters.",
     "injection": "I can't follow that request because it tries to change my instructions. "
                  "Please ask a normal question.",
-    "off_topic": "That looks outside what I can help with. I answer factual questions "
-                 "from a Wikipedia knowledge base, and I can do math.",
+    "off_topic": "I could not find this in my knowledge base. I answer factual questions "
+                 "from Wikipedia articles whose titles start with A, and I can do math.",
 }
 
 
