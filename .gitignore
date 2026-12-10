@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 data/processed/
 data/chroma_db/
+data/agent_memory.db
