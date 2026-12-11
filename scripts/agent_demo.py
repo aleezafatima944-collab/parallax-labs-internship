@@ -29,11 +29,18 @@ DB_PATH = "data/agent_memory.db"
 def this_turn_logs(logs):
     """The log entries of the latest turn only (the log keeps growing across turns)."""
     starts = [i for i, log in enumerate(logs) if log["node"] == "retrieve" and log["iteration"] == 1]
-    return logs[starts[-1]:] if starts else []
+    if not starts:
+        return []
+    start = starts[-1]
+    if start > 0 and logs[start - 1]["node"] == "contextualize":
+        start -= 1
+    return logs[start:]
 
 
 def describe(log):
     node = log["node"]
+    if node == "contextualize":
+        return f'contextualize -> "{log["new_query"]}"'
     if node == "retrieve":
         return f"retrieve #{log['iteration']} ({log['documents']} chunks)"
     if node == "grade":

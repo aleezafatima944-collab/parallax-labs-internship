@@ -178,3 +178,65 @@ def test_langgraph_step_limit_is_a_second_safety_net():
     state = run_turn(graph, "endless", max_iterations=1000, recursion_limit=10)
     assert state["fallback"] is True
     assert "could not find" in state["answer"]
+# ---------------------------------------------------------------- contextualize (follow-ups)
+def make_deps_with_contextualize(contextualize, calls):
+    def record(name, function):
+        def wrapper(*args):
+            calls.setdefault(name, []).append(args)
+            return function(*args)
+        return wrapper
+
+    return CRAGDependencies(
+        retrieve=record("retrieve", lambda query: [DOC]),
+        grade=record("grade", lambda query, docs: docs),
+        generate=record("generate", lambda question, docs, history: "An answer."),
+        rewrite=record("rewrite", lambda q, last, tried, history: "better query"),
+        contextualize=record("contextualize", contextualize),
+    )
+
+
+def test_first_turn_does_not_call_contextualize():
+    calls = {}
+    deps = make_deps_with_contextualize(lambda question, history: "standalone query", calls)
+    state = run_turn(build_graph(deps, checkpointer=MemorySaver()), "First question", thread_id="c1")
+    assert "contextualize" not in calls
+    assert state["queries_tried"] == ["First question"]
+
+
+def test_follow_up_is_made_standalone_before_the_first_search():
+    calls = {}
+    deps = make_deps_with_contextualize(lambda question, history: "standalone query", calls)
+    graph = build_graph(deps, checkpointer=MemorySaver())
+    run_turn(graph, "First question", thread_id="c1")
+    state = run_turn(graph, "When was he born?", thread_id="c1")
+    assert len(calls["contextualize"]) == 1
+    asked_question, asked_history = calls["contextualize"][0]
+    assert asked_question == "When was he born?"
+    assert len(asked_history) == 2
+    assert state["queries_tried"] == ["standalone query"]
+    assert calls["retrieve"][1] == ("standalone query",)
+    assert calls["grade"][1][0] == "standalone query"
+    assert state["question"] == "When was he born?"
+
+
+def test_empty_contextualize_result_keeps_the_question():
+    calls = {}
+    deps = make_deps_with_contextualize(lambda question, history: "   ", calls)
+    graph = build_graph(deps, checkpointer=MemorySaver())
+    run_turn(graph, "First question", thread_id="c1")
+    state = run_turn(graph, "Second question", thread_id="c1")
+    assert state["queries_tried"] == ["Second question"]
+
+
+def test_contextualize_step_is_logged():
+    calls = {}
+    deps = make_deps_with_contextualize(lambda question, history: "standalone query", calls)
+    graph = build_graph(deps, checkpointer=MemorySaver())
+    run_turn(graph, "First question", thread_id="c1")
+    state = run_turn(graph, "Second question", thread_id="c1")
+    logs = state["tool_logs"]
+    assert [log["node"] for log in logs] == [
+        "retrieve", "grade", "generate", "contextualize", "retrieve", "grade", "generate"
+    ]
+    assert logs[3]["old_query"] == "Second question"
+    assert logs[3]["new_query"] == "standalone query"

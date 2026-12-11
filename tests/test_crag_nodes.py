@@ -252,3 +252,54 @@ def test_agent_gives_up_gracefully_when_nothing_is_relevant(monkeypatch):
     assert state["fallback"] is True
     assert state["iteration"] == 3
     assert len(client.calls) == 5   # no call is spent on generating an answer
+# ---------------------------------------------------------------- contextualizer
+from langgraph.checkpoint.memory import MemorySaver
+
+from src.crag_nodes import GENERATOR_PROMPT, make_contextualizer
+
+RODIN_HISTORY = [
+    {"role": "user", "content": "Who was Auguste Rodin?"},
+    {"role": "assistant", "content": "A French sculptor."},
+]
+
+
+def test_contextualizer_returns_a_clean_standalone_query():
+    llm, client, _ = make_llm(['"Auguste Rodin birth date"\nextra line'])
+    result = make_contextualizer(llm)("When was he born?", RODIN_HISTORY)
+    assert result == "Auguste Rodin birth date"
+    prompt = client.calls[0]["messages"][1]["content"]
+    assert "Who was Auguste Rodin?" in prompt
+    assert "When was he born?" in prompt
+
+
+def test_contextualizer_returns_empty_text_when_the_llm_fails():
+    llm, _, _ = make_llm([auth_error()])
+    assert make_contextualizer(llm)("When was he born?", RODIN_HISTORY) == ""
+
+
+def test_generator_prompt_forbids_unsupported_claims():
+    assert "not stated in the passages" in GENERATOR_PROMPT
+
+
+def test_agent_searches_a_follow_up_with_the_full_name(monkeypatch):
+    searched = []
+
+    def fake_search(collection, model, query, n_results):
+        searched.append(query)
+        return [DOCS[0]]
+
+    monkeypatch.setattr(crag_nodes, "search", fake_search)
+    llm, client, _ = make_llm([
+        '{"relevant": [1]}',          # turn 1: grade
+        "Rodin was a sculptor.",      # turn 1: generate
+        "Auguste Rodin birth date",   # turn 2: contextualize
+        '{"relevant": [1]}',          # turn 2: grade
+        "He was born in 1840.",       # turn 2: generate
+    ])
+    deps = build_dependencies(llm=llm, collection="COL", model="MODEL")
+    graph = build_graph(deps, checkpointer=MemorySaver())
+    run_turn(graph, "Who was Auguste Rodin?", thread_id="rodin")
+    state = run_turn(graph, "When was he born?", thread_id="rodin")
+    assert searched == ["Who was Auguste Rodin?", "Auguste Rodin birth date"]
+    assert state["answer"] == "He was born in 1840."
+    assert len(client.calls) == 5
