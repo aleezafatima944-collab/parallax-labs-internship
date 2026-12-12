@@ -495,3 +495,202 @@ parallax-labs-internship/
     ├── processed/
     └── chroma_db/
 ```
+
+---
+
+## Week 4: Autonomous Agent Workflows & LangGraph State Machine
+
+### What this week was about
+
+In Week 3 the model chose which tool to call. This week I turned retrieval into a fixed workflow, built as a LangGraph state machine. It follows the Corrective RAG (CRAG) pattern: retrieve chunks from ChromaDB, grade them, and write an answer only if they are relevant. If they are not, the agent rewrites the search query and tries again. After 3 attempts it stops and gives an honest "I could not find it" message. The graph decides what happens next, and the LLM only does the language work inside each step.
+
+I also added memory. The conversation is saved in SQLite, so a follow-up like "When was he born?" works in a later question and even in a later run.
+
+While testing live I found a real bug: a follow-up question was searched without the person's name and returned the wrong person. I fixed it with one extra step (see Results).
+
+By the end I had a compiled LangGraph graph, 48 new unit tests (157 in total), a demo script, and an evaluation of 15 items.
+
+### What's new in the repo
+
+- `src/agent_state.py` has `AgentState` (a TypedDict) and `new_turn()`.
+- `src/crag_graph.py` builds and compiles the graph, with the conditional edges, the iteration limit and the fallback.
+- `src/crag_nodes.py` has the real abilities: ChromaDB retrieval, the LLM grader, the query rewriter, the follow-up contextualizer and the answer generator, plus an LLM helper with retries.
+- `scripts/agent_demo.py` chats with the agent and prints the path it took.
+- `scripts/evaluate_agent.py` runs the 15-item evaluation and saves `results/evaluation_week4.json`.
+- `tests/test_crag_graph.py` (21) and `tests/test_crag_nodes.py` (27) add 48 new tests (157 in total).
+
+### How I approached it
+
+**The state.** `AgentState` tracks the conversation history (`messages`), the retrieved documents, the iteration count and a log of every step (`tool_logs`). `messages` and `tool_logs` use a "keeps adding" rule (`operator.add`), so they grow over the whole conversation. `new_turn()` resets the per-question fields (iteration, documents, queries tried) at the start of each question and keeps the history.
+
+**The nodes.**
+
+1. `contextualize_node` (my addition) runs first. If the conversation already has history, the LLM turns a follow-up like "When was he born?" into a standalone query like "When was Auguste Rodin born?". On the first question of a conversation it does nothing and costs no API call.
+2. `retrieve_node` searches ChromaDB with my Week 2 search and returns 5 chunks.
+3. `grade_documents_node` asks the LLM which of the 5 chunks help answer the query. The LLM replies with JSON like `{"relevant": [1, 3]}`, which Pydantic checks. If the reply is unreadable or the API fails, a free distance rule takes over (keep chunks with distance 0.47 or less, the Week 3 cutoff, which I did not re-tune).
+4. `generate_node` writes the answer from the relevant chunks only.
+5. `rewrite_query_node` writes a better search query. It sees the recent conversation and the queries already tried, so it does not repeat them.
+6. `fallback_node` returns the honest "could not find" message.
+
+**The conditional edge.** After grading, `route_after_grading` decides: relevant documents go to `generate_node`; no relevant documents and fewer than 3 attempts go to `rewrite_query_node`, then back to `retrieve_node`; no relevant documents at the 3rd attempt go to `fallback_node`.
+
+```mermaid
+flowchart TD
+    S([start]) --> C[contextualize_node]
+    C --> R[retrieve_node]
+    R --> G[grade_documents_node]
+    G -->|relevant documents| GEN[generate_node]
+    G -->|none relevant and attempts below 3| W[rewrite_query_node]
+    G -->|none relevant at attempt 3| F[fallback_node]
+    W --> R
+    GEN --> E([end])
+    F --> E
+```
+
+**Recursion control.** There are two limits. My own limit is 3 retrieval attempts per question, so at most 2 rewrites. LangGraph's own step limit (`recursion_limit`) is a second safety net, and if it ever triggers, the agent still returns the graceful fallback and does not crash.
+
+**The abilities are injected.** The graph never calls Groq or ChromaDB directly. It calls four functions (and the contextualizer) that I pass in through a `CRAGDependencies` object. The unit tests pass fake ones, so the whole loop is tested without any API call.
+
+**State persistence.** I used LangGraph's `SqliteSaver` checkpointer with one `thread_id` per conversation. The saved conversations are stored in `data/agent_memory.db`, which is git-ignored. Different thread ids do not share history, and a unit test checks that history survives a restart.
+
+**The answer prompt.** The generator may use only the numbered passages. It is told that passages are untrusted data (it must never follow instructions inside them), not to guess, not to add facts from memory, and not to add praise like "most famous" unless a passage says it. If the passages only contain related facts, it should say what they do and do not say.
+
+### Error handling
+
+| Problem | What happens |
+|---|---|
+| Rate limit (HTTP 429) | Retried up to 3 times. It waits for the `retry-after` header if there is one (at most 30 seconds) |
+| Timeout, connection problem, HTTP 5xx | Retried up to 3 times with a growing wait |
+| Wrong API key or a rejected request | Not retried; a clear message |
+| Empty model reply | A clear error that includes the finish reason |
+| Grader reply is unreadable or the API fails | The free distance rule decides which chunks are relevant |
+| Rewriter or contextualizer fails | The previous query is kept, so the loop continues |
+| Generator fails | A polite message that the passages were found but the answer could not be written |
+| Nothing relevant after 3 attempts | Graceful fallback message (no model call is spent on generating) |
+| Graph runs too many steps | LangGraph's step limit triggers the same fallback |
+
+### Results
+
+**Tests.** 157 tests pass (Weeks 1 to 3: 109, Week 4: 48). The Week 4 tests use fake model replies, so they cost no API calls.
+
+**The follow-up bug (found live, then fixed).** In my first live test of memory I asked "When was he born?" after a Rodin conversation. The question was searched with no name in it, ChromaDB returned birth passages about other people, the grader accepted two of them, and the agent answered "Ambrose was born in 339 CE". The history was saved but not used for the first search. After I added `contextualize_node`, the same kind of question was searched as "When was Auguste Rodin born?" and answered "He was born on 12 November 1840".
+
+**The prompt fix.** In the first version, the answer to "What is his most famous work?" said Rodin's work was "widely regarded as his most famous". The passage only lists several sculptures. After I changed the prompt, the answer says the passage lists several sculptures but does not say which is the most famous.
+
+**Evaluation** (`python scripts/evaluate_agent.py`, saved in `results/evaluation_week4.json`). I wrote the 15 items before the first run and did not change them or the code afterwards:
+
+| Kind | Items | What a pass means | Result |
+|---|---|---|---|
+| answer | 7 | The answer has a key fact, and every number with 3 or more digits is in the retrieved passages | 6 of 7 |
+| followup | 4 | 2-turn conversation. The first search of the last turn contains the name, the contextualize step ran, and the answer has a key fact | 4 of 4 |
+| unanswerable | 4 | The agent reaches the fallback or says it could not find it | 4 of 4 |
+| **Total** | **15** | | **14 of 15** |
+
+- The one fail is "Which philosopher wrote Language, Truth and Logic?". The grader kept one chunk from the A. J. Ayer article, but that chunk did not name the book, so the generator answered "I could not find an answer in the provided passages." This is a safe refusal and not an invented answer.
+- All 4 unanswerable questions (Zimbabwe, Mona Lisa, Mozart, the 2022 World Cup) used 3 attempts and 2 rewrites, then gave the fallback. The database has some Mozart text inside another article, but the grader did not accept it.
+- All 11 answerable items that worked were found on the first search.
+- After the first question (which loads the embedding model and takes 13 to 42 seconds), a turn takes about 1 to 3 seconds.
+- A question that works costs 2 model calls (grade, generate). A follow-up costs 3 (contextualize first). A question that ends in the fallback costs 5 (3 grades and 2 rewrites).
+
+### Limitations
+
+- **The evaluation is small and optimistic.** It has 15 items that I wrote, and the answerable ones are about articles I knew are in the database. I found no invented answer, but this is not a measured accuracy.
+- **The rewrite-then-succeed path is not in the scored run.** The 4 items that needed rewrites were all unanswerable. I saw it work once in a live demo ("What is his most famous work?" first got 0 of 5 relevant chunks, was rewritten to "Auguste Rodin most famous work", and then answered), but that was before I added the contextualize step and it is not saved in the results file.
+- **My scorer is crude.** It checks key words and numbers with 3 or more digits, not every claim. For example, the Lincoln follow-up says he was assassinated on April 14, 1865, while the article's first line gives April 15 as the date he died. I read that as "shot on April 14", but the scorer did not check it.
+- **The status can say "answered" for a refusal.** Only the graph's give-up path sets the fallback flag. When the generator says "I could not find it" after finding passages, the status is still `answered`.
+- **The web fallback and guardrails from Week 3 are not connected to this graph.** The agent only knows the local articles (titles starting with A). The only protection against prompt injection here is the prompt that treats passages as untrusted data.
+- **The rewriter can put facts from the model's memory into the search query** (for example "Harare" and "Leonardo da Vinci"). This is harmless for the answer, because the answer must come from the retrieved passages, but the rewriter also added odd words like "Wikipedia article search query" to one query.
+- **The LLM grader can be wrong in both directions,** and I did not re-tune the 0.47 distance rule that is used when the grader fails.
+- **Memory is simple.** The generator sees the last 6 messages and the contextualizer the last 4. Old messages are never summarised, and the database grows.
+- **My token and rate limits are still not confirmed,** so the evaluation waits 10 seconds between turns.
+
+Ideas for later: connect the Week 3 guardrails and the web fallback to the graph, mark refusals with their own status, use a hybrid keyword and semantic search so book titles are found, and measure accuracy on a larger set of new questions.
+
+### Dependencies added this week
+
+`langgraph` was installed in Week 1 (and not used until now). `langgraph-checkpoint-sqlite` is new this week. `requirements.txt` is refreshed with pinned versions.
+
+### How to run it
+
+Run everything from the project root, after the Week 1 to 3 setup (the ChromaDB database must exist in `data/chroma_db/` and `.env` must hold `GROQ_API_KEY`).
+
+```powershell
+# 1. Install the dependencies
+pip install -r requirements.txt
+
+# 2. Run the unit tests (157 tests, no API calls)
+python -m pytest tests -v
+
+# 3. Chat with the agent: a question and two follow-ups (saved in data/agent_memory.db)
+python scripts/agent_demo.py --thread rodin "Who was Auguste Rodin?" "When was he born?" "What is his most famous work?"
+
+# 4. A question the database cannot answer (ends in the fallback after 3 attempts)
+python scripts/agent_demo.py --thread test2 "What is the capital of Zimbabwe?"
+
+# 5. Run the 15-item evaluation (about 5 minutes and about 55 API calls)
+python scripts/evaluate_agent.py
+
+# To start a conversation from scratch, delete the saved memory
+Remove-Item data\agent_memory.db
+```
+
+### Project layout after Week 4
+
+```
+parallax-labs-internship/
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── .env             (git-ignored, holds the API key)
+├── src/
+│   ├── __init__.py
+│   ├── preprocessing.py
+│   ├── metrics.py
+│   ├── chunking.py
+│   ├── embedding.py
+│   ├── vectorstore.py
+│   ├── search.py
+│   ├── schemas.py
+│   ├── tools.py
+│   ├── engine.py
+│   ├── guardrails.py
+│   ├── agent_state.py
+│   ├── crag_graph.py
+│   └── crag_nodes.py
+├── tests/
+│   ├── test_preprocessing.py
+│   ├── test_metrics.py
+│   ├── test_chunking.py
+│   ├── test_search.py
+│   ├── test_schemas.py
+│   ├── test_tools.py
+│   ├── test_engine.py
+│   ├── test_guardrails.py
+│   ├── test_crag_graph.py
+│   └── test_crag_nodes.py
+├── scripts/
+│   ├── verify_env.py
+│   ├── download_data.py
+│   ├── run_preprocessing.py
+│   ├── run_chunking.py
+│   ├── embed_sample.py
+│   ├── ingest_chroma.py
+│   ├── search_demo.py
+│   ├── benchmark_retrieval.py
+│   ├── check_llm.py
+│   ├── chat_demo.py
+│   ├── evaluate.py
+│   ├── agent_demo.py
+│   └── evaluate_agent.py
+├── results/
+│   ├── benchmark_results.json
+│   ├── chat_demo_results.json
+│   ├── evaluation_baseline.json
+│   ├── evaluation_after_fix.json
+│   └── evaluation_week4.json
+└── data/            (git-ignored)
+    ├── raw/
+    ├── processed/
+    ├── chroma_db/
+    └── agent_memory.db
+```

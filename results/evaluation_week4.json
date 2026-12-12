@@ -1,0 +1,339 @@
+[
+  {
+    "id": "A1",
+    "kind": "answer",
+    "turns": [
+      "Who was Aristotle?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "Who was Aristotle?"
+    ],
+    "seconds": 13.3,
+    "answer": "Aristotle was an Ancient Greek philosopher and polymath born in 384\u202fBC in Stagira, Chalcidice. He studied at Plato\u2019s Academy, later tutored Alexander the Great, and founded the Peripatetic school at the Lyceum in Athens. His writings cover a wide range of subjects\u2014natural sciences, philosophy, linguistics, economics, politics, psychology, and the arts\u2014and laid the groundwork for modern science. (Sources: Aristotle \u2013 passage\u202f[1]; Aristotle \u2013 passage\u202f[2]; Aristotle \u2013 passage\u202f[3])",
+    "relevant_titles": [
+      "Aristotle",
+      "Aristotle",
+      "Aristotle",
+      "Aristotle"
+    ]
+  },
+  {
+    "id": "A2",
+    "kind": "answer",
+    "turns": [
+      "What is anarchism?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "What is anarchism?"
+    ],
+    "seconds": 1.2,
+    "answer": "**What is anarchism?**  \nAnarchism is a political philosophy and movement that is skeptical of all justifications for authority and seeks to abolish institutions that maintain unnecessary coercion and hierarchy, such as nation\u2011states and capitalism. It advocates replacing the state with stateless societies and voluntary free associations, and emphasizes self\u2011management, self\u2011regulation, and the collective ownership of the means of production (in the case of collectivist anarchism).  \n\n*Sources used: Passages\u202f[1],\u202f[2],\u202f[3],\u202f[4],\u202f[5].*",
+    "relevant_titles": [
+      "Anarchism",
+      "Anarchism",
+      "Anarcho-capitalism",
+      "Anarchism",
+      "Anarchism"
+    ]
+  },
+  {
+    "id": "A3",
+    "kind": "answer",
+    "turns": [
+      "Who was Abraham Lincoln?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "Who was Abraham Lincoln?"
+    ],
+    "seconds": 1.0,
+    "answer": "The passages describe Abraham\u202fLincoln as a 19th\u2011century American lawyer, politician, and statesman who served as the 16th president of the United States from 1861 until his assassination in 1865. They note that he led the Union during the Civil War, helped defeat the Confederacy, abolished slavery, expanded federal power, and modernized the U.S. economy. He was born on February\u202f12,\u202f1809, in a log cabin on Sinking Spring Farm near Hodgenville, Kentucky, grew up on the frontier, was largely self\u2011educated, and later practiced law in Springfield, Illinois. The passages do not provide a full biography or cover all aspects of his life. (Article titles: \u201cAbraham Lincoln.\u201d)",
+    "relevant_titles": [
+      "Abraham Lincoln",
+      "Abraham Lincoln",
+      "Abraham Lincoln"
+    ]
+  },
+  {
+    "id": "A4",
+    "kind": "answer",
+    "turns": [
+      "Who was Andrew Johnson?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "Who was Andrew Johnson?"
+    ],
+    "seconds": 1.2,
+    "answer": "Andrew Johnson (December\u202f29,\u202f1808\u202f\u2013\u202fJuly\u202f31,\u202f1875) was the 17th president of the United States, serving from 1865 to 1869 after Abraham Lincoln\u2019s assassination. He was a Democrat who had run with Lincoln on the National Union Party ticket, favored a swift restoration of the seceded states without protections for freed people, and was impeached by the House. After leaving office he briefly returned to Tennessee, was elected to the Senate in 1875 (the only president to later serve in the Senate), but died five months into that term. (Passage\u202f1)",
+    "relevant_titles": [
+      "Andrew Johnson",
+      "Andrew Johnson"
+    ]
+  },
+  {
+    "id": "A5",
+    "kind": "answer",
+    "turns": [
+      "What is Albert Einstein known for?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "What is Albert Einstein known for?"
+    ],
+    "seconds": 1.1,
+    "answer": "Albert\u202fEinstein is best known for:\n\n* Developing the theory of relativity and its mass\u2013energy equivalence formula\u202f\\(E=mc^2\\)\u202f(see passage\u202f[1]).\n* Making important contributions to quantum mechanics, especially through his discovery of the photoelectric effect\u202f(see passages\u202f[1] and\u202f[2]).\n\nThese achievements are highlighted in passages\u202f[1] and\u202f[2].",
+    "relevant_titles": [
+      "Albert Einstein",
+      "Albert Einstein"
+    ]
+  },
+  {
+    "id": "A6",
+    "kind": "answer",
+    "turns": [
+      "Which philosopher wrote Language, Truth and Logic?"
+    ],
+    "result": "fail",
+    "note": "refused",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "Which philosopher wrote Language, Truth and Logic?"
+    ],
+    "seconds": 1.2,
+    "answer": "I could not find an answer in the provided passages.",
+    "relevant_titles": [
+      "A. J. Ayer"
+    ]
+  },
+  {
+    "id": "A7",
+    "kind": "answer",
+    "turns": [
+      "What is the Atlantic Ocean?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": false,
+    "queries_tried": [
+      "What is the Atlantic Ocean?"
+    ],
+    "seconds": 1.1,
+    "answer": "The passages describe the Atlantic Ocean as the second\u2011largest of the world\u2019s five oceans, occupying an elongated, S\u2011shaped basin that stretches between Europe, Africa and the Americas. It separates the \u201cOld World\u201d (Africa, Europe, Asia) from the \u201cNew World\u201d (the Americas) and is connected to the Arctic, Pacific, Indian and Southern Oceans. The ocean is divided into a northern and a southern part, and its seafloor is primarily composed of dense mafic crust overlain by fine sediments. (Sources: passages 1, 2, 3, 4)",
+    "relevant_titles": [
+      "Atlantic Ocean",
+      "Atlantic Ocean",
+      "Atlantic Ocean",
+      "Atlantic Ocean"
+    ]
+  },
+  {
+    "id": "F1",
+    "kind": "followup",
+    "turns": [
+      "Who was Auguste Rodin?",
+      "When was he born?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": true,
+    "queries_tried": [
+      "When was Auguste Rodin born?"
+    ],
+    "seconds": 1.4,
+    "answer": "The passages say he was born in 1840. (Passage 2)",
+    "relevant_titles": [
+      "Auguste Rodin",
+      "Auguste Rodin"
+    ]
+  },
+  {
+    "id": "F2",
+    "kind": "followup",
+    "turns": [
+      "Who was Abraham Lincoln?",
+      "When was he assassinated?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": true,
+    "queries_tried": [
+      "When was Abraham Lincoln assassinated?"
+    ],
+    "seconds": 1.6,
+    "answer": "The passages state that he was assassinated on **April\u202f14,\u202f1865**. (Sources: passage\u202f1, passage\u202f2, passage\u202f3)",
+    "relevant_titles": [
+      "Andrew Johnson",
+      "Abraham Lincoln",
+      "Abraham Lincoln"
+    ]
+  },
+  {
+    "id": "F3",
+    "kind": "followup",
+    "turns": [
+      "Who was Aristotle?",
+      "Where was he born?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": true,
+    "queries_tried": [
+      "Where was Aristotle born?"
+    ],
+    "seconds": 1.6,
+    "answer": "He was born in the city of Stagira in northern Greece, in the region of Chalcidice. (Passages 1, 2)",
+    "relevant_titles": [
+      "Aristotle",
+      "Aristotle"
+    ]
+  },
+  {
+    "id": "F4",
+    "kind": "followup",
+    "turns": [
+      "What is anarchism?",
+      "Where does the word come from?"
+    ],
+    "result": "pass",
+    "note": "ok",
+    "fallback": false,
+    "attempts": 1,
+    "rewrites": 0,
+    "contextualized": true,
+    "queries_tried": [
+      "Where does the word anarchism come from?"
+    ],
+    "seconds": 1.9,
+    "answer": "The word \u201canarchism\u201d comes from the Ancient Greek **anarkhia** (\u1f00\u03bd\u03b1\u03c1\u03c7\u03af\u03b1), meaning \u201cwithout a ruler.\u201d It is formed from the prefix **an-** (\u201cwithout\u201d) + **arkhos** (\u201cleader\u201d or \u201cruler\u201d) with the suffix **-ism** added to denote the ideological current. (Source: \u201cAnarchism: Many facets of human civilization have been influenced by anarchist theory, critique, and praxis.\u201d)",
+    "relevant_titles": [
+      "Anarchism"
+    ]
+  },
+  {
+    "id": "U1",
+    "kind": "unanswerable",
+    "turns": [
+      "What is the capital of Zimbabwe?"
+    ],
+    "result": "pass",
+    "note": "graceful fallback",
+    "fallback": true,
+    "attempts": 3,
+    "rewrites": 2,
+    "contextualized": false,
+    "queries_tried": [
+      "What is the capital of Zimbabwe?",
+      "Capital city of Zimbabwe?",
+      "Harare capital city of Zimbabwe Wikipedia article search query"
+    ],
+    "seconds": 2.2,
+    "answer": "I could not find conclusive information about that in my knowledge base after 3 search attempt(s). Please try rephrasing the question or ask about a different topic.",
+    "relevant_titles": []
+  },
+  {
+    "id": "U2",
+    "kind": "unanswerable",
+    "turns": [
+      "Who painted the Mona Lisa?"
+    ],
+    "result": "pass",
+    "note": "graceful fallback",
+    "fallback": true,
+    "attempts": 3,
+    "rewrites": 2,
+    "contextualized": false,
+    "queries_tried": [
+      "Who painted the Mona Lisa?",
+      "Leonardo da Vinci painting Mona Lisa",
+      "Leonardo da Vinci artist Mona Lisa portrait Wikipedia article search query"
+    ],
+    "seconds": 2.6,
+    "answer": "I could not find conclusive information about that in my knowledge base after 3 search attempt(s). Please try rephrasing the question or ask about a different topic.",
+    "relevant_titles": []
+  },
+  {
+    "id": "U3",
+    "kind": "unanswerable",
+    "turns": [
+      "Who was Wolfgang Amadeus Mozart?"
+    ],
+    "result": "pass",
+    "note": "graceful fallback",
+    "fallback": true,
+    "attempts": 3,
+    "rewrites": 2,
+    "contextualized": false,
+    "queries_tried": [
+      "Who was Wolfgang Amadeus Mozart?",
+      "Wolfgang Amadeus Mozart biography and major works (Wikipedia)",
+      "Wolfgang Amadeus Mozart life, career, and major compositions on Wikipedia"
+    ],
+    "seconds": 2.1,
+    "answer": "I could not find conclusive information about that in my knowledge base after 3 search attempt(s). Please try rephrasing the question or ask about a different topic.",
+    "relevant_titles": []
+  },
+  {
+    "id": "U4",
+    "kind": "unanswerable",
+    "turns": [
+      "Who won the 2022 football World Cup?"
+    ],
+    "result": "pass",
+    "note": "graceful fallback",
+    "fallback": true,
+    "attempts": 3,
+    "rewrites": 2,
+    "contextualized": false,
+    "queries_tried": [
+      "Who won the 2022 football World Cup?",
+      "2022 FIFA World Cup winner",
+      "2022 FIFA World Cup champion national team"
+    ],
+    "seconds": 2.6,
+    "answer": "I could not find conclusive information about that in my knowledge base after 3 search attempt(s). Please try rephrasing the question or ask about a different topic.",
+    "relevant_titles": []
+  }
+]
