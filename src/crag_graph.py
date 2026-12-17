@@ -7,10 +7,16 @@ Flow:  contextualize (follow-ups only) -> retrieve -> grade documents -> generat
 
 The nodes get their real abilities (searching, grading, writing) from a
 CRAGDependencies object, so the graph logic can be tested without any API.
+
+Streaming: while the graph runs, each node can send live events (status messages,
+answer tokens, timings). They only reach the caller when the graph is run with
+stream_mode="custom" (see src/agent_service.py). Otherwise they are ignored.
 """
+import time
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from langgraph.config import get_stream_writer
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
@@ -29,6 +35,9 @@ class CRAGDependencies:
     rewrite: Callable    # (question, last query, queries tried, history) -> new query text
     # Optional: (question, history) -> standalone search query. None means "off".
     contextualize: Optional[Callable] = None
+    # Optional: (question, relevant chunks, history) -> iterator of answer pieces.
+    # When set, the answer is streamed token by token. None means "write it in one piece".
+    generate_stream: Optional[Callable] = None
 
 
 def fallback_answer(attempts):
@@ -37,6 +46,22 @@ def fallback_answer(attempts):
         f"after {attempts} search attempt(s). Please try rephrasing the question "
         f"or ask about a different topic."
     )
+
+
+def emit(event):
+    """Send a live event to the caller. Does nothing when nobody is listening."""
+    try:
+        get_stream_writer()(event)
+    except RuntimeError:  # called outside a graph run
+        pass
+
+
+def status(node, message):
+    emit({"type": "status", "node": node, "message": message})
+
+
+def timing(node, started):
+    emit({"type": "timing", "node": node, "ms": round((time.perf_counter() - started) * 1000, 1)})
 
 
 def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
@@ -48,7 +73,11 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         history = state.get("messages", [])
         if deps.contextualize is None or not history:
             return {"query": question}
+        status("contextualize", "Understanding the follow-up question...")
+        started = time.perf_counter()
         standalone = (deps.contextualize(question, history) or "").strip() or question
+        timing("contextualize", started)
+        status("contextualize", f'Searching for: "{standalone}"')
         return {
             "query": standalone,
             "tool_logs": [{"node": "contextualize", "old_query": question,
@@ -57,19 +86,28 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
 
     def retrieve_node(state):
         query = state["query"]
+        attempt = state.get("iteration", 0) + 1
+        status("retrieve", f"Searching the knowledge base (attempt {attempt})...")
+        started = time.perf_counter()
         documents = deps.retrieve(query)
-        iteration = state.get("iteration", 0) + 1
+        timing("retrieve", started)
+        emit({"type": "retrieved", "iteration": attempt, "query": query,
+              "titles": [d.get("title", "") for d in documents]})
         return {
             "documents": documents,
-            "iteration": iteration,
+            "iteration": attempt,
             "queries_tried": state.get("queries_tried", []) + [query],
-            "tool_logs": [{"node": "retrieve", "iteration": iteration,
+            "tool_logs": [{"node": "retrieve", "iteration": attempt,
                            "query": query, "documents": len(documents)}],
         }
 
     def grade_documents_node(state):
         documents = state.get("documents", [])
+        status("grade", "Grading retrieved documents...")
+        started = time.perf_counter()
         relevant = deps.grade(state["query"], documents) if documents else []
+        timing("grade", started)
+        status("grade", f"{len(relevant)} of {len(documents)} passages are relevant.")
         return {
             "relevant_documents": relevant,
             "tool_logs": [{"node": "grade", "iteration": state.get("iteration", 0),
@@ -77,9 +115,20 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         }
 
     def generate_node(state):
-        answer = deps.generate(
-            state["question"], state["relevant_documents"], state.get("messages", [])
-        )
+        relevant = state["relevant_documents"]
+        history = state.get("messages", [])
+        status("generate", "Writing the answer...")
+        started = time.perf_counter()
+        if deps.generate_stream is not None:
+            pieces = []
+            for piece in deps.generate_stream(state["question"], relevant, history):
+                pieces.append(piece)
+                emit({"type": "token", "text": piece})
+            answer = "".join(pieces).strip()
+        else:
+            answer = deps.generate(state["question"], relevant, history)
+            emit({"type": "token", "text": answer})
+        timing("generate", started)
         return {
             "answer": answer,
             "fallback": False,
@@ -87,24 +136,30 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
                 {"role": "user", "content": state["question"]},
                 {"role": "assistant", "content": answer},
             ],
-            "tool_logs": [{"node": "generate", "sources": len(state["relevant_documents"])}],
+            "tool_logs": [{"node": "generate", "sources": len(relevant)}],
         }
 
     def rewrite_query_node(state):
+        status("rewrite", "Rewriting query...")
+        started = time.perf_counter()
         new_query = deps.rewrite(
             state["question"],
             state["query"],
             state.get("queries_tried", []),
             state.get("messages", []),
         )
+        timing("rewrite", started)
         new_query = (new_query or "").strip() or state["query"]
+        status("rewrite", f'New query: "{new_query}"')
         return {
             "query": new_query,
             "tool_logs": [{"node": "rewrite", "old_query": state["query"], "new_query": new_query}],
         }
 
     def fallback_node(state):
+        status("fallback", "No conclusive answer found. Giving an honest fallback.")
         answer = fallback_answer(state.get("iteration", 0))
+        emit({"type": "token", "text": answer})
         return {
             "answer": answer,
             "fallback": True,

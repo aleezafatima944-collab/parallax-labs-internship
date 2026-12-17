@@ -4,7 +4,7 @@
 - retrieve:      semantic search in ChromaDB
 - grade:         the LLM says which chunks are relevant (falls back to a distance rule)
 - rewrite:       the LLM writes a better search query
-- generate:      the LLM answers using only the relevant chunks
+- generate:      the LLM answers using only the relevant chunks (all at once, or streamed)
 
 LLM calls go through the LLM class, which retries rate limits, timeouts and
 server errors, and turns every failure into a clear LLMError.
@@ -101,17 +101,12 @@ class LLM:
             self._client = Groq(api_key=api_key, timeout=30.0, max_retries=0)
         return self._client
 
-    def chat(self, messages, max_tokens=800):
-        """Send messages and return the reply text. Raises LLMError on failure."""
+    def _create(self, **kwargs):
+        """Call the API, retrying rate limits, timeouts and server errors."""
         problem = "unknown problem"
         for attempt in range(1, self.max_retries + 1):
             try:
-                response = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    max_completion_tokens=max_tokens,
-                    reasoning_effort="low",
-                )
+                return self.client.chat.completions.create(model=self.model, **kwargs)
             except RateLimitError as error:
                 problem = "rate limit reached"
                 wait = _retry_after(error, attempt)
@@ -122,17 +117,46 @@ class LLM:
                 raise LLMError("The API key was rejected.") from None
             except APIStatusError as error:
                 raise LLMError(f"The API refused the request (status {error.status_code}).") from None
-            else:
-                choice = response.choices[0]
-                content = (choice.message.content or "").strip()
-                if not content:
-                    raise LLMError(
-                        f"The model returned an empty reply (finish reason: {choice.finish_reason})."
-                    )
-                return content
             if attempt < self.max_retries:
                 self.sleep(wait)
         raise LLMError(f"The model is unavailable ({problem}) after {self.max_retries} attempts.")
+
+    def chat(self, messages, max_tokens=800):
+        """Send messages and return the reply text. Raises LLMError on failure."""
+        response = self._create(
+            messages=messages, max_completion_tokens=max_tokens, reasoning_effort="low"
+        )
+        choice = response.choices[0]
+        content = (choice.message.content or "").strip()
+        if not content:
+            raise LLMError(
+                f"The model returned an empty reply (finish reason: {choice.finish_reason})."
+            )
+        return content
+
+    def stream(self, messages, max_tokens=900):
+        """Yield the reply piece by piece. Raises LLMError on failure.
+
+        Retries only happen while the stream is being opened. Once text has started
+        to arrive, a lost connection ends the stream with an LLMError.
+        """
+        stream = self._create(
+            messages=messages, max_completion_tokens=max_tokens,
+            reasoning_effort="low", stream=True,
+        )
+        got_text = False
+        try:
+            for chunk in stream:
+                if not chunk.choices:
+                    continue
+                piece = chunk.choices[0].delta.content
+                if piece:
+                    got_text = True
+                    yield piece
+        except Exception:  # the connection broke in the middle of the stream
+            raise LLMError("The connection was lost while the answer was streaming.") from None
+        if not got_text:
+            raise LLMError("The model returned an empty reply.")
 
 
 def _conversation_text(history, limit=4):
@@ -250,20 +274,22 @@ def make_rewriter(llm):
 
 
 # ---------------------------------------------------------------- generate
+def _generator_messages(question, documents, history):
+    passages = "\n\n".join(
+        f"[{i}] {d['title']}: {d['text'][:600]}" for i, d in enumerate(documents, start=1)
+    )
+    messages = [{"role": "system", "content": GENERATOR_PROMPT}]
+    messages += [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
+    messages.append({"role": "user", "content": f"Passages:\n{passages}\n\nQuestion: {question}"})
+    return messages
+
+
 def make_generator(llm):
     """Return generate(question, documents, history) -> answer text."""
 
     def generate(question, documents, history):
-        passages = "\n\n".join(
-            f"[{i}] {d['title']}: {d['text'][:600]}" for i, d in enumerate(documents, start=1)
-        )
-        messages = [{"role": "system", "content": GENERATOR_PROMPT}]
-        messages += [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
-        messages.append(
-            {"role": "user", "content": f"Passages:\n{passages}\n\nQuestion: {question}"}
-        )
         try:
-            return llm.chat(messages, max_tokens=900)
+            return llm.chat(_generator_messages(question, documents, history), max_tokens=900)
         except LLMError as error:
             return (
                 f"I found relevant passages but could not write the answer ({error}). "
@@ -273,9 +299,30 @@ def make_generator(llm):
     return generate
 
 
+def make_stream_generator(llm):
+    """Return generate_stream(question, documents, history) -> iterator of answer pieces."""
+
+    def generate_stream(question, documents, history):
+        produced = False
+        try:
+            for piece in llm.stream(_generator_messages(question, documents, history), max_tokens=900):
+                produced = True
+                yield piece
+        except LLMError as error:
+            if produced:
+                yield f" [The answer was cut off: {error}]"
+            else:
+                yield (
+                    f"I found relevant passages but could not write the answer ({error}). "
+                    f"Please try again in a moment."
+                )
+
+    return generate_stream
+
+
 # ---------------------------------------------------------------- everything together
-def build_dependencies(llm=None, collection=None, model=None):
-    """The real abilities for build_graph()."""
+def build_dependencies(llm=None, collection=None, model=None, streaming=False):
+    """The real abilities for build_graph(). streaming=True streams the answer token by token."""
     llm = llm or LLM()
     return CRAGDependencies(
         retrieve=make_retriever(collection, model),
@@ -283,4 +330,5 @@ def build_dependencies(llm=None, collection=None, model=None):
         generate=make_generator(llm),
         rewrite=make_rewriter(llm),
         contextualize=make_contextualizer(llm),
+        generate_stream=make_stream_generator(llm) if streaming else None,
     )
