@@ -356,3 +356,11 @@ def test_startup_fails_clearly_without_an_api_key(monkeypatch):
     with ExitStack() as stack:
         with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
             api_module.build_real_graph(stack, "unused.db", warm_up=False)
+@pytest.mark.asyncio
+async def test_the_home_page_redirects_to_the_interactive_docs():
+    async with make_client(make_app()) as client:
+        response = await client.get("/", follow_redirects=False)
+        docs = await client.get("/docs")
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"
+    assert docs.status_code == 200

@@ -20,7 +20,7 @@ from pathlib import Path as FilePath
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.agent_service import stream_events
@@ -119,6 +119,10 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
         lifespan=lifespan,
     )
     app.state.graph = graph
+
+    @app.get("/", include_in_schema=False)
+    async def root():
+        return RedirectResponse(url="/docs")
 
     @app.get("/api/health")
     async def health(request: Request):
