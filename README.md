@@ -693,10 +693,13 @@ parallax-labs-internship/
     ├── processed/
     ├── chroma_db/
     └── agent_memory.db
+```
 
 ---
 
 ## Week 5: Streaming API (FastAPI) & System Evaluation
+
+
 
 ### What this week was about
 
