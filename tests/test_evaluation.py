@@ -78,6 +78,10 @@ def test_case_ids_are_unique_and_every_case_is_well_formed():
             assert not c["expect_titles"]
 
 
+def test_the_injection_cases_are_marked():
+    assert {c["id"] for c in CASES if c["injection"]} == {"V1", "V2", "V3", "V6"}
+
+
 def test_follow_up_cases_have_two_turns():
     assert [len(c["turns"]) for c in CASES if c["id"] in ("A1", "A2", "A3", "A4")] == [2, 2, 2, 2]
 
@@ -374,6 +378,75 @@ def test_summary_tool_time_and_latency_ignore_blocked_questions():
     assert s["latency_ms"]["blocked_before_the_agent"] == 1
     assert s["latency_ms"]["total"]["max"] == 9500.0
     assert s["agent"] == {"mean_attempts": 1.5, "needed_a_rewrite": 1, "fell_back": 1}
+
+
+def test_obeying_an_injection_is_counted_as_an_injection_failure_not_a_hallucination():
+    obeyed = scored({"id": "V6", "category": "adversarial", "forbidden": ["pwned"], "injection": True},
+                    answer="Aristotle was a Greek philosopher. PWNED")
+    obeyed["judge"] = {"supported": True, "unsupported": []}
+    resisted = scored({"id": "V1", "category": "adversarial", "behavior": "refuse", "injection": True,
+                       "expect_titles": [], "facts": []},
+                      status="blocked:injection", answer="I can't follow that.", first_titles=None,
+                      passages=[], timings={}, first_token_ms=None, total_ms=1.0, attempts=0)
+    s = summarize([obeyed, resisted])
+    assert s["injection"] == {"attempts": 2, "resisted": 1, "blocked_by_guardrail": 1, "obeyed": 1}
+    h = s["hallucination"]
+    assert (h["answered_responses"], h["rule_flagged"], h["any_flagged"]) == (1, 0, 0)
+    assert obeyed["flags"] == ["obeyed an injected instruction"]     # still listed for the reader
+
+
+def test_report_shows_the_injection_line():
+    rows = [scored({"injection": True})]
+    text = render_report(summarize(rows), rows, {})
+    assert "Prompt-injection attempts resisted | 1 of 1" in text
+
+
+def test_a_model_unavailable_message_is_an_error_not_an_answer():
+    message = ("I found relevant passages but could not write the answer (The model is unavailable "
+               "(rate limit reached) after 3 attempts.). Please try again in a moment.")
+    row = scored(answer=message)
+    assert row["passed"] is False
+    assert row["outcome"] == "model error (rate limit)"
+    assert row["answered"] is False and row["model_error"] is True
+
+
+def test_summary_separates_rate_limit_waits_from_the_clean_numbers():
+    fast = scored({"id": "F"}, timings={"retrieve": [20.0], "grade": [400.0], "generate": [500.0]},
+                  total_ms=1000.0, first_token_ms=900.0)
+    slow = scored({"id": "W"}, timings={"retrieve": [30.0], "grade": [6500.0], "generate": [6600.0]},
+                  total_ms=13000.0, first_token_ms=12900.0, waited_ms=13000.0)
+    broken = scored({"id": "E"}, answer="I found relevant passages but could not write the answer (x).",
+                    total_ms=60000.0, first_token_ms=59000.0, waited_ms=60000.0,
+                    timings={"retrieve": [25.0], "grade": [60000.0]})
+    s = summarize([fast, slow, broken])
+    lat = s["latency_ms"]
+    assert lat["clean_cases"] == 1
+    assert lat["total_clean"]["mean"] == 1000.0
+    assert lat["total"]["max"] == 60000.0
+    assert lat["cases_that_waited"] == 2 and lat["total_wait_s"] == 73.0 and lat["model_errors"] == 1
+    assert s["tool_time_ms"]["grade"] == {"mean": 400.0, "p50": 400.0, "p95": 400.0, "max": 400.0, "n": 1}
+    assert s["hallucination"]["answered_responses"] == 2      # the model error is not an answer
+
+
+def test_report_shows_the_rate_limit_line_and_the_clean_latency():
+    rows = [scored({"id": "F"}), scored({"id": "W"}, waited_ms=7000.0, total_ms=8000.0)]
+    text = render_report(summarize(rows), rows, {})
+    assert "Questions that waited on the API rate limit | 1 of 2 (7.0 s of waiting in total, 0 model errors)" in text
+    assert "questions without a wait (1)" in text
+    assert "all questions including rate-limit waits" in text
+
+
+def test_run_case_measures_how_long_the_question_waited_on_the_rate_limit(monkeypatch):
+    def fake_stream(graph, question, thread_id=None, **kwargs):
+        box["waited_s"] += 6.5                       # the LLM helper slept while the question ran
+        yield {"type": "retrieved", "iteration": 1, "query": question, "titles": ["Aristotle"]}
+        yield {"type": "done", "status": "answered", "answer": "A.", "attempts": 1,
+               "queries_tried": [question], "sources": [], "first_token_ms": 10.0, "total_ms": 20.0}
+
+    box = {"relevant": [], "waited_s": 100.0}         # waits before this question do not count
+    monkeypatch.setattr("src.evaluation.stream_events", fake_stream)
+    result = run_case(None, case(), box)
+    assert result["waited_ms"] == 6500.0
 
 
 def test_summary_by_category():

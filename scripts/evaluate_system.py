@@ -56,7 +56,8 @@ def check_titles(collection, cases):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
-    parser.add_argument("--pause", type=float, default=8.0, help="seconds to wait between questions")
+    parser.add_argument("--pause", type=float, default=30.0,
+                        help="seconds to wait between questions (the free tier limits tokens per minute)")
     parser.add_argument("--only", nargs="+", help="run only these case ids, for example S1 C2")
     parser.add_argument("--check-titles", action="store_true", help="only check the expected articles")
     args = parser.parse_args()
@@ -84,6 +85,17 @@ def main():
     llm = LLM()
     deps = build_dependencies(llm=llm, collection=collection, streaming=True)
     box = capture_relevant(deps)
+
+    # Count the seconds the LLM helper spends waiting for the API rate limit, so the report can
+    # show them separately from the real speed of the service.
+    box["waited_s"] = 0.0
+    real_sleep = llm.sleep
+
+    def counted_sleep(seconds):
+        box["waited_s"] += seconds
+        real_sleep(seconds)
+
+    llm.sleep = counted_sleep
     graph = build_graph(deps, checkpointer=MemorySaver())
 
     print("Warming up (loading the embedding model, about 30 seconds)...")
