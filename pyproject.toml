@@ -1,0 +1,33 @@
+[tool.ruff]
+line-length = 99
+target-version = "py311"
+extend-exclude = ["venv", "data", "results"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import order
+    "N",    # PEP 8 naming
+    "D",    # docstrings
+    "ANN",  # missing type annotations
+    "B",    # likely bugs
+    "UP",   # modern Python syntax
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src", "scripts"]
+mypy_path = "scripts"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+ignore_missing_imports = true
