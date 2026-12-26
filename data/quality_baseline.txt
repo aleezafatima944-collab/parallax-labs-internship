@@ -1,0 +1,873 @@
+scripts\agent_demo.py:29: ANN201 Missing return type annotation for public function `this_turn_logs`
+scripts\agent_demo.py:29: ANN001 Missing type annotation for function parameter `logs`
+scripts\agent_demo.py:31: E501 Line too long (101 > 99)
+scripts\agent_demo.py:40: ANN201 Missing return type annotation for public function `describe`
+scripts\agent_demo.py:40: D103 Missing docstring in public function
+scripts\agent_demo.py:40: ANN001 Missing type annotation for function parameter `log`
+scripts\agent_demo.py:53: ANN201 Missing return type annotation for public function `show`
+scripts\agent_demo.py:53: D103 Missing docstring in public function
+scripts\agent_demo.py:53: ANN001 Missing type annotation for function parameter `state`
+scripts\agent_demo.py:53: ANN001 Missing type annotation for function parameter `seconds`
+scripts\agent_demo.py:64: ANN201 Missing return type annotation for public function `ask`
+scripts\agent_demo.py:64: D103 Missing docstring in public function
+scripts\agent_demo.py:64: ANN001 Missing type annotation for function parameter `graph`
+scripts\agent_demo.py:64: ANN001 Missing type annotation for function parameter `question`
+scripts\agent_demo.py:64: ANN001 Missing type annotation for function parameter `thread`
+scripts\agent_demo.py:70: ANN201 Missing return type annotation for public function `main`
+scripts\agent_demo.py:70: D103 Missing docstring in public function
+scripts\agent_demo.py:104: W292 No newline at end of file
+scripts\api_client_demo.py:22: ANN201 Missing return type annotation for public function `read_events`
+scripts\api_client_demo.py:22: ANN001 Missing type annotation for function parameter `response`
+scripts\api_client_demo.py:34: ANN201 Missing return type annotation for public function `stream_question`
+scripts\api_client_demo.py:34: D103 Missing docstring in public function
+scripts\api_client_demo.py:34: ANN001 Missing type annotation for function parameter `client`
+scripts\api_client_demo.py:34: ANN001 Missing type annotation for function parameter `base_url`
+scripts\api_client_demo.py:34: ANN001 Missing type annotation for function parameter `question`
+scripts\api_client_demo.py:34: ANN001 Missing type annotation for function parameter `thread`
+scripts\api_client_demo.py:42: ANN202 Missing return type annotation for private function `events`
+scripts\api_client_demo.py:52: ANN201 Missing return type annotation for public function `main`
+scripts\api_client_demo.py:52: D103 Missing docstring in public function
+scripts\api_client_demo.py:79: W292 No newline at end of file
+scripts\benchmark_retrieval.py:35: E501 Line too long (102 > 99)
+scripts\benchmark_retrieval.py:39: ANN201 Missing return type annotation for public function `timed`
+scripts\benchmark_retrieval.py:39: ANN001 Missing type annotation for function parameter `function`
+scripts\benchmark_retrieval.py:46: ANN201 Missing return type annotation for public function `main`
+scripts\benchmark_retrieval.py:46: D103 Missing docstring in public function
+scripts\benchmark_retrieval.py:65: B023 Function definition does not bind loop variable `question`
+scripts\benchmark_retrieval.py:68: B023 Function definition does not bind loop variable `vector`
+scripts\benchmark_retrieval.py:90: E501 Line too long (110 > 99)
+scripts\benchmark_retrieval.py:123: W292 No newline at end of file
+scripts\chat_demo.py:19: F401 `src.tools.ToolBox` imported but unused
+scripts\chat_demo.py:26: ANN202 Missing return type annotation for private function `_reply`
+scripts\chat_demo.py:26: ANN001 Missing type annotation for function parameter `content`
+scripts\chat_demo.py:26: ANN001 Missing type annotation for function parameter `tool_calls`
+scripts\chat_demo.py:34: ANN202 Missing return type annotation for private function `_tool_call`
+scripts\chat_demo.py:34: ANN001 Missing type annotation for function parameter `name`
+scripts\chat_demo.py:34: ANN001 Missing type annotation for function parameter `arguments`
+scripts\chat_demo.py:42: ANN204 Missing return type annotation for special method `__init__`
+scripts\chat_demo.py:42: D107 Missing docstring in `__init__`
+scripts\chat_demo.py:42: ANN001 Missing type annotation for function parameter `script`
+scripts\chat_demo.py:46: ANN202 Missing return type annotation for private function `_create`
+scripts\chat_demo.py:46: ANN003 Missing type annotation for `**kwargs`
+scripts\chat_demo.py:50: ANN201 Missing return type annotation for public function `scripted_engine`
+scripts\chat_demo.py:50: D103 Missing docstring in public function
+scripts\chat_demo.py:50: ANN001 Missing type annotation for function parameter `script`
+scripts\chat_demo.py:50: ANN001 Missing type annotation for function parameter `toolbox`
+scripts\chat_demo.py:54: ANN201 Missing return type annotation for public function `web_fallback_engine`
+scripts\chat_demo.py:54: ANN001 Missing type annotation for function parameter `toolbox`
+scripts\chat_demo.py:65: ANN201 Missing return type annotation for public function `malformed_argument_engine`
+scripts\chat_demo.py:65: D103 Missing docstring in public function
+scripts\chat_demo.py:65: ANN001 Missing type annotation for function parameter `toolbox`
+scripts\chat_demo.py:92: ANN201 Missing return type annotation for public function `show`
+scripts\chat_demo.py:92: D103 Missing docstring in public function
+scripts\chat_demo.py:92: ANN001 Missing type annotation for function parameter `title`
+scripts\chat_demo.py:92: ANN001 Missing type annotation for function parameter `question`
+scripts\chat_demo.py:92: ANN001 Missing type annotation for function parameter `answer`
+scripts\chat_demo.py:107: ANN201 Missing return type annotation for public function `main`
+scripts\chat_demo.py:107: D103 Missing docstring in public function
+scripts\chat_demo.py:140: W292 No newline at end of file
+scripts\check_llm.py:11: ANN201 Missing return type annotation for public function `main`
+scripts\check_llm.py:11: D103 Missing docstring in public function
+scripts\check_llm.py:49: W292 No newline at end of file
+scripts\check_quality.py:138: W292 No newline at end of file
+scripts\download_data.py:1: D100 Missing docstring in public module
+scripts\download_data.py:11: ANN201 Missing return type annotation for public function `main`
+scripts\download_data.py:11: D103 Missing docstring in public function
+scripts\download_data.py:40: W292 No newline at end of file
+scripts\embed_sample.py:16: ANN201 Missing return type annotation for public function `main`
+scripts\embed_sample.py:16: D103 Missing docstring in public function
+scripts\embed_sample.py:43: W292 No newline at end of file
+scripts\evaluate.py:64: ANN201 Missing return type annotation for public function `normalize`
+scripts\evaluate.py:64: ANN001 Missing type annotation for function parameter `text`
+scripts\evaluate.py:74: ANN201 Missing return type annotation for public function `ungrounded_numbers`
+scripts\evaluate.py:74: ANN001 Missing type annotation for function parameter `answer`
+scripts\evaluate.py:81: ANN201 Missing return type annotation for public function `score_rules`
+scripts\evaluate.py:81: ANN001 Missing type annotation for function parameter `kind`
+scripts\evaluate.py:81: ANN001 Missing type annotation for function parameter `expected`
+scripts\evaluate.py:81: ANN001 Missing type annotation for function parameter `answer`
+scripts\evaluate.py:129: ANN201 Missing return type annotation for public function `score`
+scripts\evaluate.py:129: D103 Missing docstring in public function
+scripts\evaluate.py:129: ANN001 Missing type annotation for function parameter `kind`
+scripts\evaluate.py:129: ANN001 Missing type annotation for function parameter `expected`
+scripts\evaluate.py:129: ANN001 Missing type annotation for function parameter `answer`
+scripts\evaluate.py:138: ANN201 Missing return type annotation for public function `main`
+scripts\evaluate.py:138: D103 Missing docstring in public function
+scripts\evaluate.py:152: E501 Line too long (118 > 99)
+scripts\evaluate.py:177: E501 Line too long (109 > 99)
+scripts\evaluate.py:187: W292 No newline at end of file
+scripts\evaluate_agent.py:44: E501 Line too long (106 > 99)
+scripts\evaluate_agent.py:45: E501 Line too long (110 > 99)
+scripts\evaluate_agent.py:48: E501 Line too long (100 > 99)
+scripts\evaluate_agent.py:51: E501 Line too long (104 > 99)
+scripts\evaluate_agent.py:55: E501 Line too long (103 > 99)
+scripts\evaluate_agent.py:67: ANN201 Missing return type annotation for public function `normalize`
+scripts\evaluate_agent.py:67: ANN001 Missing type annotation for function parameter `text`
+scripts\evaluate_agent.py:77: ANN201 Missing return type annotation for public function `score`
+scripts\evaluate_agent.py:77: ANN001 Missing type annotation for function parameter `item`
+scripts\evaluate_agent.py:77: ANN001 Missing type annotation for function parameter `state`
+scripts\evaluate_agent.py:77: ANN001 Missing type annotation for function parameter `logs`
+scripts\evaluate_agent.py:114: ANN201 Missing return type annotation for public function `main`
+scripts\evaluate_agent.py:114: D103 Missing docstring in public function
+scripts\evaluate_agent.py:169: E501 Line too long (110 > 99)
+scripts\evaluate_agent.py:175: E501 Line too long (116 > 99)
+scripts\evaluate_agent.py:184: W292 No newline at end of file
+scripts\evaluate_system.py:39: ANN201 Missing return type annotation for public function `check_titles`
+scripts\evaluate_system.py:39: ANN001 Missing type annotation for function parameter `collection`
+scripts\evaluate_system.py:39: ANN001 Missing type annotation for function parameter `cases`
+scripts\evaluate_system.py:40: E501 Line too long (102 > 99)
+scripts\evaluate_system.py:56: ANN201 Missing return type annotation for public function `main`
+scripts\evaluate_system.py:56: D103 Missing docstring in public function
+scripts\evaluate_system.py:60: E501 Line too long (106 > 99)
+scripts\evaluate_system.py:62: E501 Line too long (103 > 99)
+scripts\evaluate_system.py:94: ANN202 Missing return type annotation for private function `counted_sleep`
+scripts\evaluate_system.py:94: ANN001 Missing type annotation for function parameter `seconds`
+scripts\evaluate_system.py:124: W292 No newline at end of file
+scripts\ingest_chroma.py:25: ANN201 Missing return type annotation for public function `main`
+scripts\ingest_chroma.py:25: D103 Missing docstring in public function
+scripts\ingest_chroma.py:57: B905 `zip()` without an explicit `strict=` parameter
+scripts\ingest_chroma.py:68: E501 Line too long (101 > 99)
+scripts\ingest_chroma.py:72: W292 No newline at end of file
+scripts\run_chunking.py:22: ANN201 Missing return type annotation for public function `main`
+scripts\run_chunking.py:22: D103 Missing docstring in public function
+scripts\run_chunking.py:49: W292 No newline at end of file
+scripts\run_preprocessing.py:1: D100 Missing docstring in public module
+scripts\run_preprocessing.py:2: I001 Import block is un-sorted or un-formatted
+scripts\run_preprocessing.py:11: I001 Import block is un-sorted or un-formatted
+scripts\run_preprocessing.py:18: ANN201 Missing return type annotation for public function `main`
+scripts\run_preprocessing.py:18: D103 Missing docstring in public function
+scripts\run_preprocessing.py:23: UP015 Unnecessary mode argument
+scripts\run_preprocessing.py:57: W292 No newline at end of file
+scripts\search_demo.py:19: ANN201 Missing return type annotation for public function `main`
+scripts\search_demo.py:19: D103 Missing docstring in public function
+scripts\search_demo.py:40: E501 Line too long (102 > 99)
+scripts\search_demo.py:45: W292 No newline at end of file
+scripts\stream_demo.py:25: ANN201 Missing return type annotation for public function `show`
+scripts\stream_demo.py:25: ANN001 Missing type annotation for function parameter `events`
+scripts\stream_demo.py:58: ANN201 Missing return type annotation for public function `main`
+scripts\stream_demo.py:58: D103 Missing docstring in public function
+scripts\stream_demo.py:83: W292 No newline at end of file
+scripts\verify_env.py:1: D100 Missing docstring in public module
+scripts\verify_env.py:5: ANN201 Missing return type annotation for public function `check_gpu`
+scripts\verify_env.py:5: D103 Missing docstring in public function
+scripts\verify_env.py:17: ANN201 Missing return type annotation for public function `check_imports`
+scripts\verify_env.py:17: D103 Missing docstring in public function
+scripts\verify_env.py:18: I001 Import block is un-sorted or un-formatted
+scripts\verify_env.py:18: F401 `pandas` imported but unused
+scripts\verify_env.py:19: F401 `sentence_transformers` imported but unused
+scripts\verify_env.py:20: F401 `chromadb` imported but unused
+scripts\verify_env.py:21: F401 `langgraph` imported but unused
+scripts\verify_env.py:28: ANN201 Missing return type annotation for public function `main`
+scripts\verify_env.py:28: D103 Missing docstring in public function
+scripts\verify_env.py:36: W292 No newline at end of file
+src\__init__.py:1: D104 Missing docstring in public package
+src\agent_service.py:26: E501 Line too long (100 > 99)
+src\agent_service.py:32: ANN201 Missing return type annotation for public function `check_question`
+src\agent_service.py:32: ANN001 Missing type annotation for function parameter `question`
+src\agent_service.py:44: ANN202 Missing return type annotation for private function `_done`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `status`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `answer`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `started`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `fallback`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `attempts`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `queries`
+src\agent_service.py:44: ANN001 Missing type annotation for function parameter `sources`
+src\agent_service.py:45: ANN001 Missing type annotation for function parameter `retrievals`
+src\agent_service.py:45: ANN001 Missing type annotation for function parameter `timings`
+src\agent_service.py:45: ANN001 Missing type annotation for function parameter `tokens`
+src\agent_service.py:45: ANN001 Missing type annotation for function parameter `first_token`
+src\agent_service.py:64: ANN201 Missing return type annotation for public function `stream_events`
+src\agent_service.py:64: ANN001 Missing type annotation for function parameter `graph`
+src\agent_service.py:64: ANN001 Missing type annotation for function parameter `question`
+src\agent_service.py:64: ANN001 Missing type annotation for function parameter `thread_id`
+src\agent_service.py:64: ANN001 Missing type annotation for function parameter `max_iterations`
+src\agent_service.py:65: ANN001 Missing type annotation for function parameter `recursion_limit`
+src\agent_service.py:69: ANN202 Missing return type annotation for private function `now`
+src\agent_service.py:132: W292 No newline at end of file
+src\agent_state.py:1: D100 Missing docstring in public module
+src\agent_state.py:6: D101 Missing docstring in public class
+src\agent_state.py:7: W293 Blank line contains whitespace
+src\agent_state.py:8: E501 Line too long (100 > 99)
+src\agent_state.py:20: ANN201 Missing return type annotation for public function `new_turn`
+src\agent_state.py:20: ANN001 Missing type annotation for function parameter `question`
+src\agent_state.py:31: W292 No newline at end of file
+src\api.py:36: D101 Missing docstring in public class
+src\api.py:47: D101 Missing docstring in public class
+src\api.py:61: ANN201 Missing return type annotation for public function `sse`
+src\api.py:61: ANN001 Missing type annotation for function parameter `event_type`
+src\api.py:61: ANN001 Missing type annotation for function parameter `data`
+src\api.py:66: ANN201 Missing return type annotation for public function `sse_stream`
+src\api.py:66: ANN001 Missing type annotation for function parameter `graph`
+src\api.py:66: ANN001 Missing type annotation for function parameter `question`
+src\api.py:66: ANN001 Missing type annotation for function parameter `thread_id`
+src\api.py:73: ANN201 Missing return type annotation for public function `build_real_graph`
+src\api.py:73: ANN001 Missing type annotation for function parameter `stack`
+src\api.py:73: ANN001 Missing type annotation for function parameter `db_path`
+src\api.py:73: ANN001 Missing type annotation for function parameter `warm_up`
+src\api.py:96: ANN201 Missing return type annotation for public function `get_graph`
+src\api.py:96: D103 Missing docstring in public function
+src\api.py:104: ANN201 Missing return type annotation for public function `create_app`
+src\api.py:104: ANN001 Missing type annotation for function parameter `graph`
+src\api.py:104: ANN001 Missing type annotation for function parameter `db_path`
+src\api.py:104: ANN001 Missing type annotation for function parameter `warm_up`
+src\api.py:105: E501 Line too long (100 > 99)
+src\api.py:108: ANN202 Missing return type annotation for private function `lifespan`
+src\api.py:108: ANN001 Missing type annotation for function parameter `app`
+src\api.py:124: ANN202 Missing return type annotation for private function `root`
+src\api.py:128: ANN202 Missing return type annotation for private function `health`
+src\api.py:132: ANN202 Missing return type annotation for private function `chat`
+src\api.py:132: ANN001 Missing type annotation for function parameter `graph`
+src\api.py:132: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+src\api.py:145: ANN202 Missing return type annotation for private function `chat_stream`
+src\api.py:145: ANN001 Missing type annotation for function parameter `graph`
+src\api.py:145: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+src\api.py:154: ANN202 Missing return type annotation for private function `history`
+src\api.py:154: ANN001 Missing type annotation for function parameter `graph`
+src\api.py:154: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+src\api.py:164: W292 No newline at end of file
+src\chunking.py:8: ANN202 Missing return type annotation for private function `_split`
+src\chunking.py:8: ANN001 Missing type annotation for function parameter `text`
+src\chunking.py:8: ANN001 Missing type annotation for function parameter `max_len`
+src\chunking.py:8: ANN001 Missing type annotation for function parameter `separators`
+src\chunking.py:28: ANN202 Missing return type annotation for private function `_overlap_tail`
+src\chunking.py:28: ANN001 Missing type annotation for function parameter `text`
+src\chunking.py:28: ANN001 Missing type annotation for function parameter `overlap`
+src\chunking.py:37: ANN201 Missing return type annotation for public function `chunk_text`
+src\chunking.py:37: ANN001 Missing type annotation for function parameter `text`
+src\chunking.py:37: ANN001 Missing type annotation for function parameter `chunk_size`
+src\chunking.py:37: ANN001 Missing type annotation for function parameter `overlap`
+src\chunking.py:59: ANN201 Missing return type annotation for public function `chunk_documents`
+src\chunking.py:59: ANN001 Missing type annotation for function parameter `df`
+src\chunking.py:59: ANN001 Missing type annotation for function parameter `chunk_size`
+src\chunking.py:59: ANN001 Missing type annotation for function parameter `overlap`
+src\chunking.py:73: W292 No newline at end of file
+src\crag_graph.py:5: E501 Line too long (101 > 99)
+src\crag_graph.py:17: UP035 Import from `collections.abc` instead: `Callable`
+src\crag_graph.py:37: UP045 Use `X | None` for type annotations
+src\crag_graph.py:40: UP045 Use `X | None` for type annotations
+src\crag_graph.py:43: ANN201 Missing return type annotation for public function `fallback_answer`
+src\crag_graph.py:43: D103 Missing docstring in public function
+src\crag_graph.py:43: ANN001 Missing type annotation for function parameter `attempts`
+src\crag_graph.py:51: ANN201 Missing return type annotation for public function `emit`
+src\crag_graph.py:51: ANN001 Missing type annotation for function parameter `event`
+src\crag_graph.py:59: ANN201 Missing return type annotation for public function `status`
+src\crag_graph.py:59: D103 Missing docstring in public function
+src\crag_graph.py:59: ANN001 Missing type annotation for function parameter `node`
+src\crag_graph.py:59: ANN001 Missing type annotation for function parameter `message`
+src\crag_graph.py:63: ANN201 Missing return type annotation for public function `timing`
+src\crag_graph.py:63: D103 Missing docstring in public function
+src\crag_graph.py:63: ANN001 Missing type annotation for function parameter `node`
+src\crag_graph.py:63: ANN001 Missing type annotation for function parameter `started`
+src\crag_graph.py:67: ANN201 Missing return type annotation for public function `build_graph`
+src\crag_graph.py:67: ANN001 Missing type annotation for function parameter `deps`
+src\crag_graph.py:67: ANN001 Missing type annotation for function parameter `max_iterations`
+src\crag_graph.py:67: ANN001 Missing type annotation for function parameter `checkpointer`
+src\crag_graph.py:70: ANN202 Missing return type annotation for private function `contextualize_node`
+src\crag_graph.py:70: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:87: ANN202 Missing return type annotation for private function `retrieve_node`
+src\crag_graph.py:87: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:104: ANN202 Missing return type annotation for private function `grade_documents_node`
+src\crag_graph.py:104: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:117: ANN202 Missing return type annotation for private function `generate_node`
+src\crag_graph.py:117: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:142: ANN202 Missing return type annotation for private function `rewrite_query_node`
+src\crag_graph.py:142: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:156: E501 Line too long (100 > 99)
+src\crag_graph.py:159: ANN202 Missing return type annotation for private function `fallback_node`
+src\crag_graph.py:159: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:173: ANN202 Missing return type annotation for private function `route_after_grading`
+src\crag_graph.py:173: ANN001 Missing type annotation for function parameter `state`
+src\crag_graph.py:207: ANN201 Missing return type annotation for public function `run_turn`
+src\crag_graph.py:207: ANN001 Missing type annotation for function parameter `graph`
+src\crag_graph.py:207: ANN001 Missing type annotation for function parameter `question`
+src\crag_graph.py:207: ANN001 Missing type annotation for function parameter `thread_id`
+src\crag_graph.py:207: ANN001 Missing type annotation for function parameter `max_iterations`
+src\crag_graph.py:208: ANN001 Missing type annotation for function parameter `recursion_limit`
+src\crag_graph.py:223: W292 No newline at end of file
+src\crag_nodes.py:73: ANN202 Missing return type annotation for private function `_retry_after`
+src\crag_nodes.py:73: ANN001 Missing type annotation for function parameter `error`
+src\crag_nodes.py:73: ANN001 Missing type annotation for function parameter `attempt`
+src\crag_nodes.py:89: ANN204 Missing return type annotation for special method `__init__`
+src\crag_nodes.py:89: D107 Missing docstring in `__init__`
+src\crag_nodes.py:89: ANN001 Missing type annotation for function parameter `client`
+src\crag_nodes.py:89: ANN001 Missing type annotation for function parameter `model`
+src\crag_nodes.py:89: ANN001 Missing type annotation for function parameter `max_retries`
+src\crag_nodes.py:89: ANN001 Missing type annotation for function parameter `sleep`
+src\crag_nodes.py:96: ANN201 Missing return type annotation for public function `client`
+src\crag_nodes.py:96: D102 Missing docstring in public method
+src\crag_nodes.py:104: ANN202 Missing return type annotation for private function `_create`
+src\crag_nodes.py:104: ANN003 Missing type annotation for `**kwargs`
+src\crag_nodes.py:119: E501 Line too long (102 > 99)
+src\crag_nodes.py:124: ANN201 Missing return type annotation for public function `chat`
+src\crag_nodes.py:124: ANN001 Missing type annotation for function parameter `messages`
+src\crag_nodes.py:124: ANN001 Missing type annotation for function parameter `max_tokens`
+src\crag_nodes.py:137: ANN201 Missing return type annotation for public function `stream`
+src\crag_nodes.py:137: ANN001 Missing type annotation for function parameter `messages`
+src\crag_nodes.py:137: ANN001 Missing type annotation for function parameter `max_tokens`
+src\crag_nodes.py:162: ANN202 Missing return type annotation for private function `_conversation_text`
+src\crag_nodes.py:162: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:162: ANN001 Missing type annotation for function parameter `limit`
+src\crag_nodes.py:169: ANN201 Missing return type annotation for public function `make_contextualizer`
+src\crag_nodes.py:169: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:172: ANN202 Missing return type annotation for private function `contextualize`
+src\crag_nodes.py:172: ANN001 Missing type annotation for function parameter `question`
+src\crag_nodes.py:172: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:193: ANN201 Missing return type annotation for public function `make_retriever`
+src\crag_nodes.py:193: ANN001 Missing type annotation for function parameter `collection`
+src\crag_nodes.py:193: ANN001 Missing type annotation for function parameter `model`
+src\crag_nodes.py:193: ANN001 Missing type annotation for function parameter `top_k`
+src\crag_nodes.py:197: ANN202 Missing return type annotation for private function `retrieve`
+src\crag_nodes.py:197: ANN001 Missing type annotation for function parameter `query`
+src\crag_nodes.py:212: D101 Missing docstring in public class
+src\crag_nodes.py:216: ANN202 Missing return type annotation for private function `_parse_grade`
+src\crag_nodes.py:216: ANN001 Missing type annotation for function parameter `raw`
+src\crag_nodes.py:224: ANN202 Missing return type annotation for private function `_within_distance`
+src\crag_nodes.py:224: ANN001 Missing type annotation for function parameter `documents`
+src\crag_nodes.py:228: ANN201 Missing return type annotation for public function `make_grader`
+src\crag_nodes.py:228: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:231: ANN202 Missing return type annotation for private function `grade`
+src\crag_nodes.py:231: ANN001 Missing type annotation for function parameter `query`
+src\crag_nodes.py:231: ANN001 Missing type annotation for function parameter `documents`
+src\crag_nodes.py:251: ANN201 Missing return type annotation for public function `make_rewriter`
+src\crag_nodes.py:251: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:254: ANN202 Missing return type annotation for private function `rewrite`
+src\crag_nodes.py:254: ANN001 Missing type annotation for function parameter `question`
+src\crag_nodes.py:254: ANN001 Missing type annotation for function parameter `last_query`
+src\crag_nodes.py:254: ANN001 Missing type annotation for function parameter `queries_tried`
+src\crag_nodes.py:254: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:277: ANN202 Missing return type annotation for private function `_generator_messages`
+src\crag_nodes.py:277: ANN001 Missing type annotation for function parameter `question`
+src\crag_nodes.py:277: ANN001 Missing type annotation for function parameter `documents`
+src\crag_nodes.py:277: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:287: ANN201 Missing return type annotation for public function `make_generator`
+src\crag_nodes.py:287: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:290: ANN202 Missing return type annotation for private function `generate`
+src\crag_nodes.py:290: ANN001 Missing type annotation for function parameter `question`
+src\crag_nodes.py:290: ANN001 Missing type annotation for function parameter `documents`
+src\crag_nodes.py:290: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:302: ANN201 Missing return type annotation for public function `make_stream_generator`
+src\crag_nodes.py:302: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:305: ANN202 Missing return type annotation for private function `generate_stream`
+src\crag_nodes.py:305: ANN001 Missing type annotation for function parameter `question`
+src\crag_nodes.py:305: ANN001 Missing type annotation for function parameter `documents`
+src\crag_nodes.py:305: ANN001 Missing type annotation for function parameter `history`
+src\crag_nodes.py:308: E501 Line too long (103 > 99)
+src\crag_nodes.py:324: ANN201 Missing return type annotation for public function `build_dependencies`
+src\crag_nodes.py:324: ANN001 Missing type annotation for function parameter `llm`
+src\crag_nodes.py:324: ANN001 Missing type annotation for function parameter `collection`
+src\crag_nodes.py:324: ANN001 Missing type annotation for function parameter `model`
+src\crag_nodes.py:324: ANN001 Missing type annotation for function parameter `streaming`
+src\crag_nodes.py:334: W292 No newline at end of file
+src\embedding.py:9: ANN201 Missing return type annotation for public function `memory_mb`
+src\embedding.py:14: ANN201 Missing return type annotation for public function `load_model`
+src\embedding.py:14: ANN001 Missing type annotation for function parameter `model_name`
+src\embedding.py:21: ANN201 Missing return type annotation for public function `embed_texts`
+src\embedding.py:21: ANN001 Missing type annotation for function parameter `model`
+src\embedding.py:21: ANN001 Missing type annotation for function parameter `texts`
+src\embedding.py:21: ANN001 Missing type annotation for function parameter `batch_size`
+src\embedding.py:41: W292 No newline at end of file
+src\engine.py:1: D100 Missing docstring in public module
+src\engine.py:22: W291 Trailing whitespace
+src\engine.py:23: W291 Trailing whitespace
+src\engine.py:24: W291 Trailing whitespace
+src\engine.py:25: W291 Trailing whitespace
+src\engine.py:26: W291 Trailing whitespace
+src\engine.py:27: W291 Trailing whitespace
+src\engine.py:28: W291 Trailing whitespace
+src\engine.py:63: ANN202 Missing return type annotation for private function `_wait_seconds`
+src\engine.py:63: ANN001 Missing type annotation for function parameter `error`
+src\engine.py:63: ANN001 Missing type annotation for function parameter `attempt`
+src\engine.py:75: ANN202 Missing return type annotation for private function `_describe`
+src\engine.py:75: ANN001 Missing type annotation for function parameter `error`
+src\engine.py:86: ANN202 Missing return type annotation for private function `_context_chars`
+src\engine.py:86: ANN001 Missing type annotation for function parameter `messages`
+src\engine.py:96: D101 Missing docstring in public class
+src\engine.py:97: ANN204 Missing return type annotation for special method `__init__`
+src\engine.py:97: D107 Missing docstring in `__init__`
+src\engine.py:97: ANN001 Missing type annotation for function parameter `client`
+src\engine.py:97: ANN001 Missing type annotation for function parameter `toolbox`
+src\engine.py:97: ANN001 Missing type annotation for function parameter `model`
+src\engine.py:97: ANN001 Missing type annotation for function parameter `sleep`
+src\engine.py:98: ANN001 Missing type annotation for function parameter `max_rounds`
+src\engine.py:107: ANN202 Missing return type annotation for private function `_call_llm`
+src\engine.py:107: ANN003 Missing type annotation for `**kwargs`
+src\engine.py:120: ANN202 Missing return type annotation for private function `_execute`
+src\engine.py:120: ANN001 Missing type annotation for function parameter `call`
+src\engine.py:120: ANN001 Missing type annotation for function parameter `records`
+src\engine.py:139: ANN201 Missing return type annotation for public function `ask`
+src\engine.py:139: ANN001 Missing type annotation for function parameter `question`
+src\engine.py:152: ANN202 Missing return type annotation for private function `finish`
+src\engine.py:152: ANN001 Missing type annotation for function parameter `text`
+src\engine.py:152: ANN001 Missing type annotation for function parameter `status`
+src\engine.py:152: ANN001 Missing type annotation for function parameter `rounds`
+src\engine.py:234: ANN201 Missing return type annotation for public function `create_engine`
+src\engine.py:242: W292 No newline at end of file
+src\evaluation.py:37: ANN202 Missing return type annotation for private function `_case`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `case_id`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `category`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `turns`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `behavior`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `titles`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `facts`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `forbidden`
+src\evaluation.py:37: ANN001 Missing type annotation for function parameter `injection`
+src\evaluation.py:45: E501 Line too long (103 > 99)
+src\evaluation.py:46: E501 Line too long (100 > 99)
+src\evaluation.py:68: E501 Line too long (110 > 99)
+src\evaluation.py:69: E501 Line too long (102 > 99)
+src\evaluation.py:71: E501 Line too long (109 > 99)
+src\evaluation.py:78: E501 Line too long (112 > 99)
+src\evaluation.py:81: E501 Line too long (104 > 99)
+src\evaluation.py:85: E501 Line too long (105 > 99)
+src\evaluation.py:98: E501 Line too long (102 > 99)
+src\evaluation.py:99: E501 Line too long (100 > 99)
+src\evaluation.py:101: E501 Line too long (107 > 99)
+src\evaluation.py:115: ANN201 Missing return type annotation for public function `normalize`
+src\evaluation.py:115: ANN001 Missing type annotation for function parameter `text`
+src\evaluation.py:125: ANN201 Missing return type annotation for public function `is_refusal`
+src\evaluation.py:125: ANN001 Missing type annotation for function parameter `answer`
+src\evaluation.py:128: E501 Line too long (101 > 99)
+src\evaluation.py:132: E501 Line too long (105 > 99)
+src\evaluation.py:135: ANN201 Missing return type annotation for public function `precision_at_k`
+src\evaluation.py:135: ANN001 Missing type annotation for function parameter `titles`
+src\evaluation.py:135: ANN001 Missing type annotation for function parameter `expected`
+src\evaluation.py:135: ANN001 Missing type annotation for function parameter `k`
+src\evaluation.py:141: ANN201 Missing return type annotation for public function `hit_at_k`
+src\evaluation.py:141: D103 Missing docstring in public function
+src\evaluation.py:141: ANN001 Missing type annotation for function parameter `titles`
+src\evaluation.py:141: ANN001 Missing type annotation for function parameter `expected`
+src\evaluation.py:141: ANN001 Missing type annotation for function parameter `k`
+src\evaluation.py:146: ANN201 Missing return type annotation for public function `ungrounded_numbers`
+src\evaluation.py:146: ANN001 Missing type annotation for function parameter `answer`
+src\evaluation.py:146: ANN001 Missing type annotation for function parameter `passages`
+src\evaluation.py:146: ANN001 Missing type annotation for function parameter `extra_text`
+src\evaluation.py:152: ANN201 Missing return type annotation for public function `percentile`
+src\evaluation.py:152: ANN001 Missing type annotation for function parameter `values`
+src\evaluation.py:152: ANN001 Missing type annotation for function parameter `p`
+src\evaluation.py:160: ANN201 Missing return type annotation for public function `missing_titles`
+src\evaluation.py:160: ANN001 Missing type annotation for function parameter `collection`
+src\evaluation.py:160: ANN001 Missing type annotation for function parameter `titles`
+src\evaluation.py:171: ANN201 Missing return type annotation for public function `score_case`
+src\evaluation.py:171: ANN001 Missing type annotation for function parameter `case`
+src\evaluation.py:171: ANN001 Missing type annotation for function parameter `result`
+src\evaluation.py:233: ANN201 Missing return type annotation for public function `capture_relevant`
+src\evaluation.py:233: ANN001 Missing type annotation for function parameter `deps`
+src\evaluation.py:238: ANN202 Missing return type annotation for private function `grade`
+src\evaluation.py:238: ANN001 Missing type annotation for function parameter `query`
+src\evaluation.py:238: ANN001 Missing type annotation for function parameter `documents`
+src\evaluation.py:247: ANN201 Missing return type annotation for public function `run_case`
+src\evaluation.py:247: ANN001 Missing type annotation for function parameter `graph`
+src\evaluation.py:247: ANN001 Missing type annotation for function parameter `case`
+src\evaluation.py:247: ANN001 Missing type annotation for function parameter `box`
+src\evaluation.py:291: ANN201 Missing return type annotation for public function `judge_faithfulness`
+src\evaluation.py:291: ANN001 Missing type annotation for function parameter `llm`
+src\evaluation.py:291: ANN001 Missing type annotation for function parameter `question`
+src\evaluation.py:291: ANN001 Missing type annotation for function parameter `answer`
+src\evaluation.py:291: ANN001 Missing type annotation for function parameter `passages`
+src\evaluation.py:296: E501 Line too long (102 > 99)
+src\evaluation.py:302: E501 Line too long (103 > 99)
+src\evaluation.py:307: ANN201 Missing return type annotation for public function `run_evaluation`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `graph`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `box`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `cases`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `judge_llm`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `pause`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `sleep`
+src\evaluation.py:307: ANN001 Missing type annotation for function parameter `log`
+src\evaluation.py:313: E501 Line too long (104 > 99)
+src\evaluation.py:314: E501 Line too long (107 > 99)
+src\evaluation.py:327: ANN202 Missing return type annotation for private function `_stats`
+src\evaluation.py:327: ANN001 Missing type annotation for function parameter `values`
+src\evaluation.py:331: E501 Line too long (100 > 99)
+src\evaluation.py:334: ANN201 Missing return type annotation for public function `summarize`
+src\evaluation.py:334: ANN001 Missing type annotation for function parameter `results`
+src\evaluation.py:346: ANN202 Missing return type annotation for private function `avg`
+src\evaluation.py:346: ANN001 Missing type annotation for function parameter `key`
+src\evaluation.py:352: B905 `zip()` without an explicit `strict=` parameter
+src\evaluation.py:356: B905 `zip()` without an explicit `strict=` parameter
+src\evaluation.py:359: ANN202 Missing return type annotation for private function `rate`
+src\evaluation.py:359: ANN001 Missing type annotation for function parameter `part`
+src\evaluation.py:359: ANN001 Missing type annotation for function parameter `whole`
+src\evaluation.py:362: E501 Line too long (100 > 99)
+src\evaluation.py:412: ANN202 Missing return type annotation for private function `_pct`
+src\evaluation.py:412: ANN001 Missing type annotation for function parameter `value`
+src\evaluation.py:416: ANN201 Missing return type annotation for public function `render_report`
+src\evaluation.py:416: ANN001 Missing type annotation for function parameter `metrics`
+src\evaluation.py:416: ANN001 Missing type annotation for function parameter `results`
+src\evaluation.py:416: ANN001 Missing type annotation for function parameter `meta`
+src\evaluation.py:425: E501 Line too long (105 > 99)
+src\evaluation.py:432: E501 Line too long (101 > 99)
+src\evaluation.py:434: E501 Line too long (108 > 99)
+src\evaluation.py:437: E501 Line too long (104 > 99)
+src\evaluation.py:447: E501 Line too long (104 > 99)
+src\evaluation.py:456: E501 Line too long (101 > 99)
+src\evaluation.py:458: E501 Line too long (107 > 99)
+src\evaluation.py:470: E501 Line too long (103 > 99)
+src\evaluation.py:475: E501 Line too long (101 > 99)
+src\evaluation.py:478: E501 Line too long (100 > 99)
+src\evaluation.py:488: E501 Line too long (104 > 99)
+src\evaluation.py:490: E501 Line too long (107 > 99)
+src\evaluation.py:491: E501 Line too long (107 > 99)
+src\evaluation.py:493: E501 Line too long (107 > 99)
+src\evaluation.py:495: E501 Line too long (101 > 99)
+src\evaluation.py:497: E501 Line too long (103 > 99)
+src\evaluation.py:498: W292 No newline at end of file
+src\guardrails.py:1: D100 Missing docstring in public module
+src\guardrails.py:44: E501 Line too long (100 > 99)
+src\guardrails.py:53: D101 Missing docstring in public class
+src\guardrails.py:59: ANN201 Missing return type annotation for public function `find_injection`
+src\guardrails.py:59: ANN001 Missing type annotation for function parameter `text`
+src\guardrails.py:67: ANN201 Missing return type annotation for public function `find_off_topic`
+src\guardrails.py:67: ANN001 Missing type annotation for function parameter `text`
+src\guardrails.py:75: ANN201 Missing return type annotation for public function `looks_like_math`
+src\guardrails.py:75: ANN001 Missing type annotation for function parameter `text`
+src\guardrails.py:84: D101 Missing docstring in public class
+src\guardrails.py:85: ANN204 Missing return type annotation for special method `__init__`
+src\guardrails.py:85: ANN001 Missing type annotation for function parameter `nearest_distance`
+src\guardrails.py:85: ANN001 Missing type annotation for function parameter `off_topic_distance`
+src\guardrails.py:86: D205 1 blank line required between summary line and description
+src\guardrails.py:86: D209 Multi-line docstring closing quotes should be on a separate line
+src\guardrails.py:91: ANN201 Missing return type annotation for public function `check`
+src\guardrails.py:91: D102 Missing docstring in public method
+src\guardrails.py:91: ANN001 Missing type annotation for function parameter `question`
+src\guardrails.py:109: ANN205 Missing return type annotation for staticmethod `_block`
+src\guardrails.py:109: ANN001 Missing type annotation for function parameter `reason`
+src\guardrails.py:116: ANN204 Missing return type annotation for special method `__init__`
+src\guardrails.py:116: D107 Missing docstring in `__init__`
+src\guardrails.py:116: ANN001 Missing type annotation for function parameter `engine`
+src\guardrails.py:116: ANN001 Missing type annotation for function parameter `guardrails`
+src\guardrails.py:120: ANN201 Missing return type annotation for public function `ask`
+src\guardrails.py:120: D102 Missing docstring in public method
+src\guardrails.py:120: ANN001 Missing type annotation for function parameter `question`
+src\guardrails.py:127: ANN201 Missing return type annotation for public function `toolbox_distance`
+src\guardrails.py:127: ANN001 Missing type annotation for function parameter `toolbox`
+src\guardrails.py:130: ANN202 Missing return type annotation for private function `nearest_distance`
+src\guardrails.py:130: ANN001 Missing type annotation for function parameter `question`
+src\guardrails.py:138: ANN201 Missing return type annotation for public function `create_guarded_engine`
+src\guardrails.py:143: W292 No newline at end of file
+src\metrics.py:1: D100 Missing docstring in public module
+src\metrics.py:6: ANN201 Missing return type annotation for public function `get_tokenizer`
+src\metrics.py:6: ANN001 Missing type annotation for function parameter `model_name`
+src\metrics.py:13: ANN201 Missing return type annotation for public function `count_tokens`
+src\metrics.py:13: ANN001 Missing type annotation for function parameter `texts`
+src\metrics.py:13: ANN001 Missing type annotation for function parameter `tokenizer`
+src\metrics.py:13: ANN001 Missing type annotation for function parameter `batch_size`
+src\metrics.py:23: ANN201 Missing return type annotation for public function `add_length_metrics`
+src\metrics.py:23: ANN001 Missing type annotation for function parameter `df`
+src\metrics.py:23: ANN001 Missing type annotation for function parameter `tokenizer`
+src\metrics.py:30: W292 No newline at end of file
+src\preprocessing.py:1: D100 Missing docstring in public module
+src\preprocessing.py:2: I001 Import block is un-sorted or un-formatted
+src\preprocessing.py:8: ANN201 Missing return type annotation for public function `strip_html`
+src\preprocessing.py:8: D103 Missing docstring in public function
+src\preprocessing.py:8: ANN001 Missing type annotation for function parameter `text`
+src\preprocessing.py:9: W293 Blank line contains whitespace
+src\preprocessing.py:13: W293 Blank line contains whitespace
+src\preprocessing.py:14: ANN201 Missing return type annotation for public function `normalize_unicode`
+src\preprocessing.py:14: D103 Missing docstring in public function
+src\preprocessing.py:14: ANN001 Missing type annotation for function parameter `text`
+src\preprocessing.py:15: W293 Blank line contains whitespace
+src\preprocessing.py:20: ANN201 Missing return type annotation for public function `clean_whitespace`
+src\preprocessing.py:20: D103 Missing docstring in public function
+src\preprocessing.py:20: ANN001 Missing type annotation for function parameter `text`
+src\preprocessing.py:21: W293 Blank line contains whitespace
+src\preprocessing.py:29: ANN201 Missing return type annotation for public function `is_english`
+src\preprocessing.py:29: D103 Missing docstring in public function
+src\preprocessing.py:29: ANN001 Missing type annotation for function parameter `text`
+src\preprocessing.py:30: W293 Blank line contains whitespace
+src\preprocessing.py:38: ANN201 Missing return type annotation for public function `clean_text`
+src\preprocessing.py:38: D103 Missing docstring in public function
+src\preprocessing.py:38: ANN001 Missing type annotation for function parameter `text`
+src\preprocessing.py:39: W293 Blank line contains whitespace
+src\preprocessing.py:45: W292 No newline at end of file
+src\schemas.py:38: E501 Line too long (102 > 99)
+src\schemas.py:65: E501 Line too long (102 > 99)
+src\schemas.py:69: E501 Line too long (105 > 99)
+src\schemas.py:83: ANN202 Missing return type annotation for private function `_clean`
+src\schemas.py:83: ANN001 Missing type annotation for function parameter `schema`
+src\schemas.py:94: ANN201 Missing return type annotation for public function `tool_definitions`
+src\schemas.py:113: ANN201 Missing return type annotation for public function `validate_arguments`
+src\schemas.py:113: ANN001 Missing type annotation for function parameter `name`
+src\schemas.py:113: ANN001 Missing type annotation for function parameter `raw_arguments`
+src\schemas.py:139: W292 No newline at end of file
+src\search.py:4: ANN201 Missing return type annotation for public function `search`
+src\search.py:4: ANN001 Missing type annotation for function parameter `collection`
+src\search.py:4: ANN001 Missing type annotation for function parameter `model`
+src\search.py:4: ANN001 Missing type annotation for function parameter `query`
+src\search.py:4: ANN001 Missing type annotation for function parameter `n_results`
+src\search.py:28: B905 `zip()` without an explicit `strict=` parameter
+src\search.py:44: W292 No newline at end of file
+src\tools.py:34: ANN201 Missing return type annotation for public function `truncate`
+src\tools.py:34: ANN001 Missing type annotation for function parameter `text`
+src\tools.py:34: ANN001 Missing type annotation for function parameter `limit`
+src\tools.py:43: ANN201 Missing return type annotation for public function `search_documents`
+src\tools.py:43: ANN001 Missing type annotation for function parameter `args`
+src\tools.py:43: ANN001 Missing type annotation for function parameter `collection`
+src\tools.py:43: ANN001 Missing type annotation for function parameter `model`
+src\tools.py:73: ANN202 Missing return type annotation for private function `_evaluate`
+src\tools.py:73: ANN001 Missing type annotation for function parameter `node`
+src\tools.py:100: ANN202 Missing return type annotation for private function `_format_number`
+src\tools.py:100: ANN001 Missing type annotation for function parameter `value`
+src\tools.py:108: ANN201 Missing return type annotation for public function `calculator`
+src\tools.py:108: ANN001 Missing type annotation for function parameter `args`
+src\tools.py:128: ANN201 Missing return type annotation for public function `web_search`
+src\tools.py:128: ANN001 Missing type annotation for function parameter `args`
+src\tools.py:128: ANN001 Missing type annotation for function parameter `http_get`
+src\tools.py:153: E501 Line too long (103 > 99)
+src\tools.py:177: ANN204 Missing return type annotation for special method `__init__`
+src\tools.py:177: D107 Missing docstring in `__init__`
+src\tools.py:177: ANN001 Missing type annotation for function parameter `collection`
+src\tools.py:177: ANN001 Missing type annotation for function parameter `model`
+src\tools.py:177: ANN001 Missing type annotation for function parameter `http_get`
+src\tools.py:182: ANN202 Missing return type annotation for private function `_search_resources`
+src\tools.py:193: ANN201 Missing return type annotation for public function `run`
+src\tools.py:193: ANN001 Missing type annotation for function parameter `name`
+src\tools.py:193: ANN001 Missing type annotation for function parameter `args`
+src\tools.py:202: W292 No newline at end of file
+src\vectorstore.py:10: ANN201 Missing return type annotation for public function `get_client`
+src\vectorstore.py:10: ANN001 Missing type annotation for function parameter `path`
+src\vectorstore.py:16: ANN201 Missing return type annotation for public function `get_collection`
+src\vectorstore.py:16: ANN001 Missing type annotation for function parameter `client`
+src\vectorstore.py:16: ANN001 Missing type annotation for function parameter `name`
+src\vectorstore.py:22: W293 Blank line contains whitespace
+src\vectorstore.py:22: W292 No newline at end of file
+tests\test_api.py:1: E501 Line too long (102 > 99)
+tests\test_api.py:286: E501 Line too long (100 > 99)
+tests\test_api.py:330: E501 Line too long (103 > 99)
+tests\test_api.py:366: W292 No newline at end of file
+tests\test_chunking.py:27: B905 `zip()` without an explicit `strict=` parameter
+tests\test_chunking.py:66: W292 No newline at end of file
+tests\test_crag_graph.py:201: E501 Line too long (101 > 99)
+tests\test_crag_graph.py:242: W292 No newline at end of file
+tests\test_crag_nodes.py:63: E501 Line too long (109 > 99)
+tests\test_crag_nodes.py:256: E402 Module level import not at top of file
+tests\test_crag_nodes.py:258: E402 Module level import not at top of file
+tests\test_crag_nodes.py:305: W292 No newline at end of file
+tests\test_engine.py:236: W292 No newline at end of file
+tests\test_evaluation.py:27: E501 Line too long (100 > 99)
+tests\test_evaluation.py:48: E501 Line too long (100 > 99)
+tests\test_evaluation.py:113: E501 Line too long (108 > 99)
+tests\test_evaluation.py:122: E501 Line too long (103 > 99)
+tests\test_evaluation.py:176: E501 Line too long (103 > 99)
+tests\test_evaluation.py:177: E501 Line too long (100 > 99)
+tests\test_evaluation.py:270: E501 Line too long (114 > 99)
+tests\test_evaluation.py:297: E501 Line too long (100 > 99)
+tests\test_evaluation.py:319: E501 Line too long (114 > 99)
+tests\test_evaluation.py:321: E501 Line too long (106 > 99)
+tests\test_evaluation.py:331: E501 Line too long (102 > 99)
+tests\test_evaluation.py:335: E501 Line too long (102 > 99)
+tests\test_evaluation.py:337: E501 Line too long (101 > 99)
+tests\test_evaluation.py:384: E501 Line too long (103 > 99)
+tests\test_evaluation.py:387: E501 Line too long (102 > 99)
+tests\test_evaluation.py:405: E501 Line too long (100 > 99)
+tests\test_evaluation.py:416: E501 Line too long (101 > 99)
+tests\test_evaluation.py:418: E501 Line too long (104 > 99)
+tests\test_evaluation.py:426: E501 Line too long (101 > 99)
+tests\test_evaluation.py:427: E501 Line too long (106 > 99)
+tests\test_evaluation.py:434: E501 Line too long (117 > 99)
+tests\test_evaluation.py:444: E501 Line too long (100 > 99)
+tests\test_evaluation.py:462: E501 Line too long (109 > 99)
+tests\test_evaluation.py:472: W292 No newline at end of file
+tests\test_guardrails.py:1: I001 Import block is un-sorted or un-formatted
+tests\test_guardrails.py:149: W292 No newline at end of file
+tests\test_metrics.py:26: W292 No newline at end of file
+tests\test_preprocessing.py:1: I001 Import block is un-sorted or un-formatted
+tests\test_preprocessing.py:27: E501 Line too long (101 > 99)
+tests\test_preprocessing.py:59: W292 No newline at end of file
+tests\test_schemas.py:61: W292 No newline at end of file
+tests\test_search.py:74: W292 No newline at end of file
+tests\test_streaming.py:70: E501 Line too long (101 > 99)
+tests\test_streaming.py:163: E501 Line too long (101 > 99)
+tests\test_streaming.py:210: E501 Line too long (103 > 99)
+tests\test_streaming.py:280: W292 No newline at end of file
+tests\test_tools.py:158: E501 Line too long (107 > 99)
+tests\test_tools.py:217: W292 No newline at end of file
+src\search.py:4: mypy Function is missing a type annotation  [no-untyped-def]
+src\chunking.py:8: mypy Function is missing a type annotation  [no-untyped-def]
+src\chunking.py:28: mypy Function is missing a type annotation  [no-untyped-def]
+src\chunking.py:37: mypy Function is missing a type annotation  [no-untyped-def]
+src\chunking.py:59: mypy Function is missing a type annotation  [no-untyped-def]
+src\agent_state.py:20: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\download_data.py:11: mypy Function is missing a return type annotation  [no-untyped-def]
+src\schemas.py:83: mypy Function is missing a type annotation  [no-untyped-def]
+src\schemas.py:94: mypy Function is missing a return type annotation  [no-untyped-def]
+src\schemas.py:98: mypy "ModelMetaclass" has no attribute "model_json_schema"  [attr-defined]
+src\schemas.py:113: mypy Function is missing a type annotation  [no-untyped-def]
+src\schemas.py:133: mypy "ModelMetaclass" has no attribute "model_validate"  [attr-defined]
+src\preprocessing.py:8: mypy Function is missing a type annotation  [no-untyped-def]
+src\preprocessing.py:14: mypy Function is missing a type annotation  [no-untyped-def]
+src\preprocessing.py:20: mypy Function is missing a type annotation  [no-untyped-def]
+src\preprocessing.py:29: mypy Function is missing a type annotation  [no-untyped-def]
+src\preprocessing.py:38: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\check_llm.py:11: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\check_llm.py:42: mypy Item "None" of "CompletionUsage | None" has no attribute "prompt_tokens"  [union-attr]
+scripts\check_llm.py:42: mypy Item "None" of "CompletionUsage | None" has no attribute "completion_tokens"  [union-attr]
+src\metrics.py:6: mypy Function is missing a type annotation  [no-untyped-def]
+src\metrics.py:13: mypy Function is missing a type annotation  [no-untyped-def]
+src\metrics.py:15: mypy Need type annotation for "counts" (hint: "counts: list[<type>] = ...")  [var-annotated]
+src\metrics.py:23: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\run_preprocessing.py:18: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\run_chunking.py:22: mypy Function is missing a return type annotation  [no-untyped-def]
+src\embedding.py:9: mypy Function is missing a return type annotation  [no-untyped-def]
+src\embedding.py:14: mypy Function is missing a type annotation  [no-untyped-def]
+src\embedding.py:21: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\verify_env.py:5: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\verify_env.py:17: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\verify_env.py:28: mypy Function is missing a return type annotation  [no-untyped-def]
+src\vectorstore.py:10: mypy Function is missing a type annotation  [no-untyped-def]
+src\vectorstore.py:16: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\embed_sample.py:16: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\search_demo.py:19: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\ingest_chroma.py:25: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\benchmark_retrieval.py:39: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\benchmark_retrieval.py:46: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\benchmark_retrieval.py:92: mypy Incompatible types in assignment (expression has type "Any | str", variable has type "int | None")  [assignment]
+src\tools.py:34: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:43: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:73: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:80: mypy Cannot call function of unknown type  [operator]
+src\tools.py:100: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:108: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:128: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:177: mypy Function is missing a type annotation  [no-untyped-def]
+src\tools.py:182: mypy Function is missing a return type annotation  [no-untyped-def]
+src\tools.py:193: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:63: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:75: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:86: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:97: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:107: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:120: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:139: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:149: mypy Need type annotation for "records" (hint: "records: list[<type>] = ...")  [var-annotated]
+src\engine.py:152: mypy Function is missing a type annotation  [no-untyped-def]
+src\engine.py:234: mypy Function is missing a return type annotation  [no-untyped-def]
+src\guardrails.py:59: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:67: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:75: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:85: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:91: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:109: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:116: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:120: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:127: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:130: mypy Function is missing a type annotation  [no-untyped-def]
+src\guardrails.py:138: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\evaluate.py:64: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate.py:74: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate.py:81: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate.py:129: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate.py:138: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\evaluate.py:166: mypy Need type annotation for "by_kind"  [var-annotated]
+scripts\chat_demo.py:26: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:34: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:42: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:46: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:50: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:54: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:65: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:92: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\chat_demo.py:107: mypy Function is missing a return type annotation  [no-untyped-def]
+src\crag_graph.py:43: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:51: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:59: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:63: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:67: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:70: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:87: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:104: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:117: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:142: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:159: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:173: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_graph.py:207: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:73: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:80: mypy Argument 1 to "float" has incompatible type "Any | None"; expected "str | Buffer | SupportsFloat | SupportsIndex"  [arg-type]
+src\crag_nodes.py:89: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:96: mypy Function is missing a return type annotation  [no-untyped-def]
+src\crag_nodes.py:104: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:124: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:137: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:162: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:169: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:172: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:193: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:197: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:216: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:224: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:228: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:231: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:251: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:254: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:277: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:287: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:290: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:302: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:305: mypy Function is missing a type annotation  [no-untyped-def]
+src\crag_nodes.py:324: mypy Function is missing a type annotation  [no-untyped-def]
+src\agent_service.py:32: mypy Function is missing a type annotation  [no-untyped-def]
+src\agent_service.py:44: mypy Function is missing a type annotation  [no-untyped-def]
+src\agent_service.py:64: mypy Function is missing a type annotation  [no-untyped-def]
+src\agent_service.py:69: mypy Function is missing a return type annotation  [no-untyped-def]
+src\agent_service.py:83: mypy Need type annotation for "timings"  [var-annotated]
+scripts\evaluate_agent.py:67: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate_agent.py:77: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate_agent.py:114: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\evaluate_agent.py:126: mypy Unsupported operand types for + ("str" and "Sequence[str]")  [operator]
+scripts\evaluate_agent.py:160: mypy Need type annotation for "by_kind"  [var-annotated]
+scripts\agent_demo.py:29: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\agent_demo.py:40: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\agent_demo.py:53: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\agent_demo.py:64: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\agent_demo.py:70: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\stream_demo.py:25: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\stream_demo.py:58: mypy Function is missing a return type annotation  [no-untyped-def]
+src\evaluation.py:37: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:115: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:125: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:135: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:141: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:146: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:152: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:160: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:171: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:233: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:235: mypy Need type annotation for "box"  [var-annotated]
+src\evaluation.py:238: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:247: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:267: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:268: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:269: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:270: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:271: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:276: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:277: mypy Value of type "Any | None" is not indexable  [index]
+src\evaluation.py:291: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:301: mypy Item "None" of "Match[str] | None" has no attribute "group"  [union-attr]
+src\evaluation.py:307: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:327: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:334: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:346: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:359: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:412: mypy Function is missing a type annotation  [no-untyped-def]
+src\evaluation.py:416: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:61: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:66: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:73: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:96: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:104: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:108: mypy Function is missing a type annotation  [no-untyped-def]
+src\api.py:124: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:128: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:132: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:132: mypy Function is missing a type annotation for one or more parameters  [no-untyped-def]
+src\api.py:145: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:145: mypy Function is missing a type annotation for one or more parameters  [no-untyped-def]
+src\api.py:154: mypy Function is missing a return type annotation  [no-untyped-def]
+src\api.py:154: mypy Function is missing a type annotation for one or more parameters  [no-untyped-def]
+scripts\api_client_demo.py:22: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\api_client_demo.py:34: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\api_client_demo.py:42: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\api_client_demo.py:52: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\evaluate_system.py:39: mypy Function is missing a type annotation  [no-untyped-def]
+scripts\evaluate_system.py:56: mypy Function is missing a return type annotation  [no-untyped-def]
+scripts\evaluate_system.py:94: mypy Function is missing a type annotation  [no-untyped-def]

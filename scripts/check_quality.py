@@ -79,13 +79,20 @@ def mypy_problems() -> list[dict[str, str]]:
 
 
 def format_problems() -> list[str]:
-    """Return the files that `ruff format` would change."""
+    """Return the files that `ruff format` would change.
+
+    Older ruff versions print "Would reformat: <file>". Newer ones print
+    "unformatted: File would be reformatted" followed by " --> <file>:<row>:<column>".
+    """
     result = run(["ruff", "format", "--check", "."])
-    return [
-        short_path(line.removeprefix("Would reformat: ").strip())
-        for line in (result.stdout + result.stderr).splitlines()
-        if line.startswith("Would reformat: ")
-    ]
+    files = set()
+    for line in (result.stdout + result.stderr).splitlines():
+        text = line.strip()
+        if text.startswith("Would reformat: "):
+            files.add(short_path(text.removeprefix("Would reformat: ")))
+        elif text.startswith("--> "):
+            files.add(short_path(re.sub(r":\d+:\d+$", "", text.removeprefix("--> "))))
+    return sorted(files)
 
 
 def print_breakdown(title: str, problems: list[dict[str, str]]) -> None:
