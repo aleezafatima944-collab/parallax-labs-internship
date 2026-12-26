@@ -1,6 +1,12 @@
+"""Function-calling chat engine with retries, token budgets, and Groq integration."""
+
+from __future__ import annotations
+
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Protocol
 
 from dotenv import load_dotenv
 from groq import (
@@ -15,6 +21,9 @@ from groq import (
 
 from src.schemas import ToolArgumentError, tool_definitions, validate_arguments
 from src.tools import MAX_TOOL_OUTPUT_CHARS, ToolBox, ToolExecutionError, truncate
+
+if TYPE_CHECKING:
+    from groq.types.chat import ChatCompletion, ChatCompletionMessageParam
 
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 REQUEST_TIMEOUT_SECONDS = 30
@@ -48,18 +57,32 @@ class LLMError(Exception):
     """The model could not be reached. The message is safe to show to the user."""
 
 
+class _FunctionCall(Protocol):
+    @property
+    def name(self) -> str: ...
+    @property
+    def arguments(self) -> str: ...
+
+
+class _ToolCall(Protocol):
+    @property
+    def id(self) -> str: ...
+    @property
+    def function(self) -> _FunctionCall: ...
+
+
 @dataclass
 class Answer:
     """The result of one question."""
 
     text: str
-    status: str = "ok"  # ok, error, truncated, token_budget or max_rounds
-    tool_calls: list = field(default_factory=list)
+    status: str = "ok"
+    tool_calls: list[dict[str, object]] = field(default_factory=list)
     rounds: int = 0
     total_tokens: int = 0
 
 
-def _wait_seconds(error, attempt):
+def _wait_seconds(error: APIStatusError | APIConnectionError, attempt: int) -> float:
     """How long to wait before a retry. Respects the retry-after header."""
     if isinstance(error, RateLimitError):
         header = error.response.headers.get("retry-after")
@@ -68,10 +91,10 @@ def _wait_seconds(error, attempt):
                 return float(header)
             except ValueError:
                 pass
-    return BACKOFF_SECONDS * 2**attempt
+    return float(BACKOFF_SECONDS * 2**attempt)
 
 
-def _describe(error) -> str:
+def _describe(error: Exception) -> str:
     """A short, friendly message for an error we could not recover from."""
     if isinstance(error, RateLimitError):
         return "The AI service is busy (rate limit reached). Please try again in a minute."
@@ -82,20 +105,31 @@ def _describe(error) -> str:
     return "The AI service had a server error. Please try again later."
 
 
-def _context_chars(messages):
+def _context_chars(messages: list[dict[str, object]]) -> int:
     """Count the characters in all messages, including tool call arguments."""
     total = 0
     for message in messages:
-        total += len(message.get("content") or "")
-        for call in message.get("tool_calls", []):
-            total += len(call["function"]["arguments"])
+        total += len(str(message.get("content") or ""))
+        tool_calls = message.get("tool_calls")
+        if isinstance(tool_calls, list):
+            for call in tool_calls:
+                if isinstance(call, dict) and isinstance(call.get("function"), dict):
+                    total += len(str(call["function"].get("arguments", "")))
     return total
 
 
 class Engine:
+    """Executes multi-round tool-calling conversations against a chat completion client."""
+
     def __init__(
-        self, client, toolbox, model=DEFAULT_MODEL, sleep=time.sleep, max_rounds=MAX_ROUNDS
+        self,
+        client: Groq,
+        toolbox: ToolBox,
+        model: str = DEFAULT_MODEL,
+        sleep: Callable[[float], None] = time.sleep,
+        max_rounds: int = MAX_ROUNDS,
     ) -> None:
+        """Initialize the engine with an API client, toolbox, and retry settings."""
         self.client = client
         self.toolbox = toolbox
         self.model = model
@@ -103,12 +137,22 @@ class Engine:
         self.max_rounds = max_rounds
         self.tools = tool_definitions()
 
-    # ------------------------------------------------------------ model call
-    def _call_llm(self, **kwargs):
+    def _call_llm(
+        self,
+        messages: list[ChatCompletionMessageParam],
+        tool_choice: str,
+    ) -> ChatCompletion:
         """Call the model. Retry timeouts, connection problems, rate limits and 5xx errors."""
         for attempt in range(MAX_ATTEMPTS):
             try:
-                return self.client.chat.completions.create(**kwargs)
+                return self.client.chat.completions.create(  # type: ignore[call-overload]
+                    model=self.model,
+                    messages=messages,
+                    tools=self.tools,
+                    tool_choice=tool_choice,
+                    max_completion_tokens=MAX_COMPLETION_TOKENS,
+                    reasoning_effort="low",
+                )
             except (
                 APITimeoutError,
                 APIConnectionError,
@@ -119,9 +163,9 @@ class Engine:
                 if attempt == MAX_ATTEMPTS - 1 or wait > MAX_WAIT_SECONDS:
                     raise LLMError(_describe(error)) from error
                 self.sleep(wait)
+        raise LLMError("The AI service could not be reached.")
 
-    # ------------------------------------------------------------ tool call
-    def _execute(self, call, records):
+    def _execute(self, call: _ToolCall, records: list[dict[str, object]]) -> str:
         """Validate and run one tool call. Problems become text for the model."""
         name = call.function.name
         raw_arguments = call.function.arguments
@@ -132,28 +176,27 @@ class Engine:
         except (ToolArgumentError, ToolExecutionError) as error:
             result = f"Error: {error}"
             ok = False
-        except Exception:  # a bug or a broken database must not crash the chat
+        except Exception:
             result = "Error: the tool failed unexpectedly."
             ok = False
         result = truncate(result, MAX_TOOL_OUTPUT_CHARS)
         records.append({"name": name, "arguments": raw_arguments, "ok": ok, "result": result})
         return result
 
-    # ------------------------------------------------------------ the loop
-    def ask(self, question):
+    def ask(self, question: str) -> Answer:
         """Answer one question. Always returns an Answer, never crashes on API problems."""
         question = (question or "").strip()
         if not question:
             raise ValueError("The question is empty.")
 
-        messages = [
+        messages: list[dict[str, object]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": question},
         ]
-        records = []
+        records: list[dict[str, object]] = []
         total_tokens = 0
 
-        def finish(text, status, rounds):
+        def finish(text: str, status: str, rounds: int) -> Answer:
             return Answer(text, status, records, rounds, total_tokens)
 
         for round_number in range(1, self.max_rounds + 1):
@@ -167,18 +210,13 @@ class Engine:
             last_round = round_number == self.max_rounds
             try:
                 response = self._call_llm(
-                    model=self.model,
-                    messages=messages,
-                    tools=self.tools,
+                    messages=messages,  # type: ignore[arg-type]
                     tool_choice="none" if last_round else "auto",
-                    max_completion_tokens=MAX_COMPLETION_TOKENS,
-                    reasoning_effort="low",
                 )
             except LLMError as error:
                 return finish(str(error), "error", round_number)
             except BadRequestError as error:
                 if "tool_use_failed" in str(error) and not last_round:
-                    # The model wrote a broken tool call. Ask it to try again.
                     messages.append(
                         {
                             "role": "user",
@@ -218,7 +256,6 @@ class Engine:
                 return finish(
                     "The token budget for this question is used up.", "token_budget", round_number
                 )
-
             messages.append(
                 {
                     "role": "assistant",
@@ -254,7 +291,7 @@ class Engine:
         )
 
 
-def create_engine():
+def create_engine() -> Engine:
     """Build an engine that uses the real Groq API and the key in .env."""
     load_dotenv()
     api_key = os.getenv("GROQ_API_KEY")
