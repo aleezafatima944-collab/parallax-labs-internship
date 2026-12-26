@@ -6,6 +6,7 @@ Examples:
 
 The conversation is saved in data/agent_memory.db, like in Week 4.
 """
+
 import argparse
 import os
 import sys
@@ -22,7 +23,7 @@ load_dotenv()
 DB_PATH = "data/agent_memory.db"
 
 
-def show(events):
+def show(events) -> None:
     """Print events as they arrive."""
     printing_answer = False
     for event in events:
@@ -45,17 +46,21 @@ def show(events):
                 print()
             first = event["first_token_ms"]
             first_text = f"{first / 1000:.1f}s" if first is not None else "n/a"
-            print(f"  Done: {event['status']} | attempts {event['attempts']} | "
-                  f"first token {first_text} | total {event['total_ms'] / 1000:.1f}s")
+            print(
+                f"  Done: {event['status']} | attempts {event['attempts']} | "
+                f"first token {first_text} | total {event['total_ms'] / 1000:.1f}s"
+            )
             if event["sources"]:
                 print("  Sources: " + ", ".join(event["sources"]))
             if event["timings_ms"]:
-                print("  Time per step (ms): " + ", ".join(
-                    f"{node} {ms:.0f}" for node, ms in event["timings_ms"].items()))
+                print(
+                    "  Time per step (ms): "
+                    + ", ".join(f"{node} {ms:.0f}" for node, ms in event["timings_ms"].items())
+                )
             print()
 
 
-def main():
+def main() -> None:
     from langgraph.checkpoint.sqlite import SqliteSaver
 
     from src.crag_graph import build_graph

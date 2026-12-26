@@ -60,7 +60,11 @@ class FakeClient:
 def make_llm(replies, max_retries=3):
     slept = []
     client = FakeClient(replies)
-    return LLM(client=client, model="test-model", max_retries=max_retries, sleep=slept.append), client, slept
+    return (
+        LLM(client=client, model="test-model", max_retries=max_retries, sleep=slept.append),
+        client,
+        slept,
+    )
 
 
 DOCS = [
@@ -172,8 +176,10 @@ def test_rewriter_cleans_the_reply():
 
 def test_rewriter_prompt_contains_history_and_tried_queries():
     llm, client, _ = make_llm(["new query"])
-    history = [{"role": "user", "content": "Who was Rodin?"},
-               {"role": "assistant", "content": "A French sculptor."}]
+    history = [
+        {"role": "user", "content": "Who was Rodin?"},
+        {"role": "assistant", "content": "A French sculptor."},
+    ]
     make_rewriter(llm)("What about his work?", "What about his work?", ["first try"], history)
     prompt = client.calls[0]["messages"][1]["content"]
     assert "Who was Rodin?" in prompt
@@ -227,12 +233,14 @@ def fake_search_by_query(collection, model, query, n_results):
 
 def test_agent_corrects_itself_with_a_better_query(monkeypatch):
     monkeypatch.setattr(crag_nodes, "search", fake_search_by_query)
-    llm, client, _ = make_llm([
-        '{"relevant": []}',                        # grade attempt 1: nothing helps
-        "Aorta anatomy",                           # rewrite
-        '{"relevant": [1]}',                       # grade attempt 2
-        "The aorta is the main artery (Aorta).",   # generate
-    ])
+    llm, client, _ = make_llm(
+        [
+            '{"relevant": []}',  # grade attempt 1: nothing helps
+            "Aorta anatomy",  # rewrite
+            '{"relevant": [1]}',  # grade attempt 2
+            "The aorta is the main artery (Aorta).",  # generate
+        ]
+    )
     deps = build_dependencies(llm=llm, collection="COL", model="MODEL")
     state = run_turn(build_graph(deps), "tell me about the big blood vessel")
     assert state["fallback"] is False
@@ -251,7 +259,9 @@ def test_agent_gives_up_gracefully_when_nothing_is_relevant(monkeypatch):
     state = run_turn(build_graph(deps, max_iterations=3), "something unknowable")
     assert state["fallback"] is True
     assert state["iteration"] == 3
-    assert len(client.calls) == 5   # no call is spent on generating an answer
+    assert len(client.calls) == 5  # no call is spent on generating an answer
+
+
 # ---------------------------------------------------------------- contextualizer
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -289,13 +299,15 @@ def test_agent_searches_a_follow_up_with_the_full_name(monkeypatch):
         return [DOCS[0]]
 
     monkeypatch.setattr(crag_nodes, "search", fake_search)
-    llm, client, _ = make_llm([
-        '{"relevant": [1]}',          # turn 1: grade
-        "Rodin was a sculptor.",      # turn 1: generate
-        "Auguste Rodin birth date",   # turn 2: contextualize
-        '{"relevant": [1]}',          # turn 2: grade
-        "He was born in 1840.",       # turn 2: generate
-    ])
+    llm, client, _ = make_llm(
+        [
+            '{"relevant": [1]}',  # turn 1: grade
+            "Rodin was a sculptor.",  # turn 1: generate
+            "Auguste Rodin birth date",  # turn 2: contextualize
+            '{"relevant": [1]}',  # turn 2: grade
+            "He was born in 1840.",  # turn 2: generate
+        ]
+    )
     deps = build_dependencies(llm=llm, collection="COL", model="MODEL")
     graph = build_graph(deps, checkpointer=MemorySaver())
     run_turn(graph, "Who was Auguste Rodin?", thread_id="rodin")

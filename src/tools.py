@@ -4,6 +4,7 @@ Every tool receives arguments that were already validated by src/schemas.py and
 returns a short text for the model. Expected problems raise ToolExecutionError,
 whose message is safe to show to the model so it can react to it.
 """
+
 import ast
 import math
 import operator
@@ -12,9 +13,9 @@ import requests
 
 from src.search import search
 
-WEAK_MATCH_DISTANCE = 0.6      # best cosine distance above this means "weak match" (not tuned yet)
-MAX_PASSAGE_CHARS = 500        # one passage in a tool answer
-MAX_TOOL_OUTPUT_CHARS = 2500   # a whole tool answer (about 600 tokens)
+WEAK_MATCH_DISTANCE = 0.6  # best cosine distance above this means "weak match" (not tuned yet)
+MAX_PASSAGE_CHARS = 500  # one passage in a tool answer
+MAX_TOOL_OUTPUT_CHARS = 2500  # a whole tool answer (about 600 tokens)
 
 WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = (
@@ -105,7 +106,7 @@ def _format_number(value):
     return str(value)
 
 
-def calculator(args):
+def calculator(args) -> str:
     """Safely evaluate a math expression (never uses eval)."""
     try:
         tree = ast.parse(args.expression, mode="eval")
@@ -150,7 +151,9 @@ def web_search(args, http_get=requests.get):
         response.raise_for_status()
         data = response.json()
     except requests.Timeout:
-        raise ToolExecutionError("The web search timed out. Try again or answer without it.") from None
+        raise ToolExecutionError(
+            "The web search timed out. Try again or answer without it."
+        ) from None
     except (requests.RequestException, ValueError):
         raise ToolExecutionError("The web search is unavailable right now.") from None
 
@@ -174,7 +177,7 @@ def web_search(args, http_get=requests.get):
 class ToolBox:
     """Runs validated tool calls. The model and database load only when first needed."""
 
-    def __init__(self, collection=None, model=None, http_get=requests.get):
+    def __init__(self, collection=None, model=None, http_get=requests.get) -> None:
         self.collection = collection
         self.model = model
         self.http_get = http_get

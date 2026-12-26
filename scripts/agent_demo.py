@@ -7,6 +7,7 @@ Examples:
 The conversation is saved in data/agent_memory.db. Running the script again
 with the same --thread continues the same conversation.
 """
+
 import argparse
 import os
 import sys
@@ -28,7 +29,9 @@ DB_PATH = "data/agent_memory.db"
 
 def this_turn_logs(logs):
     """The log entries of the latest turn only (the log keeps growing across turns)."""
-    starts = [i for i, log in enumerate(logs) if log["node"] == "retrieve" and log["iteration"] == 1]
+    starts = [
+        i for i, log in enumerate(logs) if log["node"] == "retrieve" and log["iteration"] == 1
+    ]
     if not starts:
         return []
     start = starts[-1]
@@ -50,7 +53,7 @@ def describe(log):
     return node
 
 
-def show(state, seconds):
+def show(state, seconds) -> None:
     status = "FALLBACK (no conclusive answer)" if state.get("fallback") else "answered"
     print(f"\nAnswer: {state['answer']}\n")
     print(f"Status: {status} | attempts: {state['iteration']} | time: {seconds:.1f}s")
@@ -61,13 +64,13 @@ def show(state, seconds):
     print()
 
 
-def ask(graph, question, thread):
+def ask(graph, question, thread) -> None:
     start = time.perf_counter()
     state = run_turn(graph, question, thread_id=thread)
     show(state, time.perf_counter() - start)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("questions", nargs="*", help="questions to ask, in order")
     parser.add_argument("--thread", default="demo", help="conversation name")

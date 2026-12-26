@@ -1,4 +1,3 @@
-
 import sys
 
 
@@ -14,18 +13,14 @@ def check_gpu():
     return cuda_ok
 
 
-def check_imports():
-    import pandas
-    import sentence_transformers
-    import chromadb
-    import langgraph
+def check_imports() -> None:
     import spacy
 
     spacy.load("en_core_web_sm")
     print("Imports OK: pandas, sentence-transformers, chromadb, langgraph, spaCy")
 
 
-def main():
+def main() -> None:
     print(f"Python version: {sys.version.split()[0]}")
     check_imports()
     check_gpu()

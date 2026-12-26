@@ -42,7 +42,8 @@ def reply(content="Done.", tool_calls=None, finish="stop", tokens=100):
 
 def tool_call(name, arguments, call_id="call_1"):
     return SimpleNamespace(
-        id=call_id, type="function",
+        id=call_id,
+        type="function",
         function=SimpleNamespace(name=name, arguments=arguments),
     )
 
@@ -79,10 +80,12 @@ def test_answer_without_tools():
 
 
 def test_tool_call_then_answer():
-    engine, client, _ = make_engine([
-        tool_reply("calculator", '{"expression": "(12 + 8) * 3 / 4"}'),
-        reply("The result is 15."),
-    ])
+    engine, client, _ = make_engine(
+        [
+            tool_reply("calculator", '{"expression": "(12 + 8) * 3 / 4"}'),
+            reply("The result is 15."),
+        ]
+    )
     answer = engine.ask("What is (12 + 8) * 3 / 4?")
     assert answer.status == "ok"
     assert answer.text == "The result is 15."
@@ -106,11 +109,13 @@ def test_empty_question_is_rejected():
 
 # ---------------------------------------------------------------- bad tool calls
 def test_malformed_arguments_go_back_to_the_model():
-    engine, client, _ = make_engine([
-        tool_reply("calculator", '{"expression": '),
-        tool_reply("calculator", '{"expression": "2 + 2"}'),
-        reply("It is 4."),
-    ])
+    engine, client, _ = make_engine(
+        [
+            tool_reply("calculator", '{"expression": '),
+            tool_reply("calculator", '{"expression": "2 + 2"}'),
+            reply("It is 4."),
+        ]
+    )
     answer = engine.ask("What is 2 + 2?")
     assert answer.status == "ok"
     assert answer.tool_calls[0]["ok"] is False
@@ -121,20 +126,24 @@ def test_malformed_arguments_go_back_to_the_model():
 
 
 def test_unknown_tool_goes_back_to_the_model():
-    engine, _, _ = make_engine([
-        tool_reply("delete_everything", "{}"),
-        reply("Sorry."),
-    ])
+    engine, _, _ = make_engine(
+        [
+            tool_reply("delete_everything", "{}"),
+            reply("Sorry."),
+        ]
+    )
     answer = engine.ask("Do something")
     assert answer.tool_calls[0]["ok"] is False
     assert "Unknown tool" in answer.tool_calls[0]["result"]
 
 
 def test_tool_execution_error_goes_back_to_the_model():
-    engine, _, _ = make_engine([
-        tool_reply("calculator", '{"expression": "1 / 0"}'),
-        reply("Division by zero is not possible."),
-    ])
+    engine, _, _ = make_engine(
+        [
+            tool_reply("calculator", '{"expression": "1 / 0"}'),
+            reply("Division by zero is not possible."),
+        ]
+    )
     answer = engine.ask("What is 1 / 0?")
     assert answer.tool_calls[0]["ok"] is False
     assert "Division by zero" in answer.tool_calls[0]["result"]
@@ -142,10 +151,12 @@ def test_tool_execution_error_goes_back_to_the_model():
 
 
 def test_tool_use_failed_asks_the_model_to_try_again():
-    engine, client, _ = make_engine([
-        status_error(BadRequestError, 400, message="tool_use_failed: bad call"),
-        reply("Fixed."),
-    ])
+    engine, client, _ = make_engine(
+        [
+            status_error(BadRequestError, 400, message="tool_use_failed: bad call"),
+            reply("Fixed."),
+        ]
+    )
     answer = engine.ask("Hi")
     assert answer.status == "ok"
     assert len(client.calls) == 2
@@ -155,10 +166,12 @@ def test_tool_use_failed_asks_the_model_to_try_again():
 
 # ---------------------------------------------------------------- API errors
 def test_timeout_is_retried():
-    engine, client, sleeps = make_engine([
-        APITimeoutError(request=http_request()),
-        reply("Back again."),
-    ])
+    engine, client, sleeps = make_engine(
+        [
+            APITimeoutError(request=http_request()),
+            reply("Back again."),
+        ]
+    )
     answer = engine.ask("Hi")
     assert answer.status == "ok"
     assert len(client.calls) == 2
@@ -166,10 +179,12 @@ def test_timeout_is_retried():
 
 
 def test_rate_limit_respects_retry_after():
-    engine, _, sleeps = make_engine([
-        status_error(RateLimitError, 429, headers={"retry-after": "3"}),
-        reply("Ok."),
-    ])
+    engine, _, sleeps = make_engine(
+        [
+            status_error(RateLimitError, 429, headers={"retry-after": "3"}),
+            reply("Ok."),
+        ]
+    )
     assert engine.ask("Hi").status == "ok"
     assert sleeps == [3.0]
 
@@ -185,9 +200,11 @@ def test_rate_limit_gives_up_after_all_attempts():
 
 
 def test_very_long_retry_after_is_not_waited_for():
-    engine, client, sleeps = make_engine([
-        status_error(RateLimitError, 429, headers={"retry-after": "600"}),
-    ])
+    engine, client, sleeps = make_engine(
+        [
+            status_error(RateLimitError, 429, headers={"retry-after": "600"}),
+        ]
+    )
     answer = engine.ask("Hi")
     assert answer.status == "error"
     assert len(client.calls) == 1
@@ -214,8 +231,10 @@ def test_reply_cut_off_by_token_limit():
 
 def test_stops_after_max_rounds_and_forces_a_final_answer_attempt():
     engine, client, _ = make_engine(
-        [tool_reply("calculator", '{"expression": "1 + 1"}'),
-         tool_reply("calculator", '{"expression": "1 + 1"}')],
+        [
+            tool_reply("calculator", '{"expression": "1 + 1"}'),
+            tool_reply("calculator", '{"expression": "1 + 1"}'),
+        ],
         max_rounds=2,
     )
     answer = engine.ask("Loop forever")
@@ -228,9 +247,11 @@ def test_stops_after_max_rounds_and_forces_a_final_answer_attempt():
 
 def test_token_budget_is_enforced():
     too_many = engine_module.MAX_TOTAL_TOKENS + 1
-    engine, client, _ = make_engine([
-        tool_reply("calculator", '{"expression": "1 + 1"}', tokens=too_many),
-    ])
+    engine, client, _ = make_engine(
+        [
+            tool_reply("calculator", '{"expression": "1 + 1"}', tokens=too_many),
+        ]
+    )
     answer = engine.ask("Hi")
     assert answer.status == "token_budget"
     assert len(client.calls) == 1

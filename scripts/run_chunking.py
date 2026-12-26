@@ -3,6 +3,7 @@
 Reads data/processed/clean_corpus.parquet, chunks every document,
 and writes data/processed/chunks.parquet.
 """
+
 import sys
 import time
 from pathlib import Path
@@ -19,7 +20,7 @@ OUTPUT_PATH = Path("data/processed/chunks.parquet")
 TOKEN_SAMPLE = 2000
 
 
-def main():
+def main() -> None:
     df = pd.read_parquet(INPUT_PATH)
     print(f"Chunking {len(df)} documents (size={CHUNK_SIZE}, overlap={CHUNK_OVERLAP})...")
 
@@ -39,9 +40,11 @@ def main():
     print(f"Average chunks per document: {len(chunks) / len(df):.1f}")
     print(f"Average chunk length: {chunks['char_count'].mean():.0f} characters")
     print(f"Longest chunk: {chunks['char_count'].max()} characters")
-    print(f"Tokens per chunk (sample of {len(sample)}): "
-          f"average {tokens.mean():.0f}, max {tokens.max()}, "
-          f"over 256: {(tokens > 256).sum()}")
+    print(
+        f"Tokens per chunk (sample of {len(sample)}): "
+        f"average {tokens.mean():.0f}, max {tokens.max()}, "
+        f"over 256: {(tokens > 256).sum()}"
+    )
     print(f"Saved to {OUTPUT_PATH}")
 
 

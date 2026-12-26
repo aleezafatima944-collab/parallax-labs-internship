@@ -1,4 +1,3 @@
-
 import re
 from dataclasses import dataclass
 
@@ -43,9 +42,9 @@ MESSAGES = {
     "empty": "Please type a question.",
     "too_long": f"That question is too long. Please keep it under {MAX_QUESTION_CHARS} characters.",
     "injection": "I can't follow that request because it tries to change my instructions. "
-                 "Please ask a normal question.",
+    "Please ask a normal question.",
     "off_topic": "I could not find this in my knowledge base. I answer factual questions "
-                 "from Wikipedia articles whose titles start with A, and I can do math.",
+    "from Wikipedia articles whose titles start with A, and I can do math.",
 }
 
 
@@ -82,9 +81,10 @@ def looks_like_math(text):
 
 
 class Guardrails:
-    def __init__(self, nearest_distance, off_topic_distance=OFF_TOPIC_DISTANCE):
+    def __init__(self, nearest_distance, off_topic_distance=OFF_TOPIC_DISTANCE) -> None:
         """nearest_distance(question) returns the best cosine distance, or None if the
-        database is empty."""
+        database is empty.
+        """
         self.nearest_distance = nearest_distance
         self.off_topic_distance = off_topic_distance
 
@@ -113,7 +113,7 @@ class Guardrails:
 class GuardedEngine:
     """Runs the guardrails first, and the engine only if the question is allowed."""
 
-    def __init__(self, engine, guardrails):
+    def __init__(self, engine, guardrails) -> None:
         self.engine = engine
         self.guardrails = guardrails
 

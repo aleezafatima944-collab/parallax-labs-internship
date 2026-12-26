@@ -4,6 +4,7 @@ For 10 sample queries this script measures how long embedding the question and
 searching ChromaDB take, checks that the expected article is among the top
 results, and compares ChromaDB's answers with an exact brute-force search.
 """
+
 import json
 import statistics
 import sys
@@ -32,7 +33,10 @@ QUERIES = [
     ("Which American football team plays in Arizona?", "Arizona Cardinals"),
     ("What is Area 51 and where is it located?", "Area 51"),
     ("How do plants respond to drought and salt stress?", "Abiotic stress"),
-    ("Which astronomer tested general relativity during the 1919 solar eclipse?", "Arthur Eddington"),
+    (
+        "Which astronomer tested general relativity during the 1919 solar eclipse?",
+        "Arthur Eddington",
+    ),
 ]
 
 
@@ -43,7 +47,7 @@ def timed(function):
     return value, (time.perf_counter() - start) * 1000
 
 
-def main():
+def main() -> None:
     collection = get_collection()
     total_chunks = collection.count()
     if total_chunks == 0:
@@ -61,12 +65,19 @@ def main():
     for question, expected in QUERIES:
         embed_times, search_times = [], []
         for _ in range(REPEATS):
-            vector, embed_ms = timed(lambda: model.encode(
-                [question], normalize_embeddings=True,
-                show_progress_bar=False, convert_to_numpy=True))
-            result, search_ms = timed(lambda: collection.query(
-                query_embeddings=vector, n_results=TOP_K,
-                include=["metadatas", "distances"]))
+            vector, embed_ms = timed(
+                lambda: model.encode(
+                    [question],
+                    normalize_embeddings=True,
+                    show_progress_bar=False,
+                    convert_to_numpy=True,
+                )
+            )
+            result, search_ms = timed(
+                lambda: collection.query(
+                    query_embeddings=vector, n_results=TOP_K, include=["metadatas", "distances"]
+                )
+            )
             embed_times.append(embed_ms)
             search_times.append(search_ms)
 
@@ -76,22 +87,28 @@ def main():
         exact_ids = stored_ids[np.argsort(1 - stored_vectors @ vector[0])[:TOP_K]]
         agreement = len(set(exact_ids) & set(result["ids"][0])) / TOP_K
 
-        rows.append({
-            "question": question,
-            "expected_title": expected,
-            "rank_in_top_k": rank,
-            "top_result": titles[0],
-            "best_distance": round(result["distances"][0][0], 3),
-            "embed_ms": round(statistics.median(embed_times), 1),
-            "search_ms": round(statistics.median(search_times), 1),
-            "exact_agreement": agreement,
-        })
+        rows.append(
+            {
+                "question": question,
+                "expected_title": expected,
+                "rank_in_top_k": rank,
+                "top_result": titles[0],
+                "best_distance": round(result["distances"][0][0], 3),
+                "embed_ms": round(statistics.median(embed_times), 1),
+                "search_ms": round(statistics.median(search_times), 1),
+                "exact_agreement": agreement,
+            }
+        )
 
-    print(f"\n{'#':<3}{'Expected article':<28}{'Rank':<6}{'Top result':<28}{'Embed ms':<10}{'Search ms':<10}")
+    print(
+        f"\n{'#':<3}{'Expected article':<28}{'Rank':<6}{'Top result':<28}{'Embed ms':<10}{'Search ms':<10}"
+    )
     for i, r in enumerate(rows, start=1):
         rank = r["rank_in_top_k"] if r["rank_in_top_k"] else "miss"
-        print(f"{i:<3}{r['expected_title'][:26]:<28}{str(rank):<6}"
-              f"{r['top_result'][:26]:<28}{r['embed_ms']:<10}{r['search_ms']:<10}")
+        print(
+            f"{i:<3}{r['expected_title'][:26]:<28}{str(rank):<6}"
+            f"{r['top_result'][:26]:<28}{r['embed_ms']:<10}{r['search_ms']:<10}"
+        )
 
     totals = [r["embed_ms"] + r["search_ms"] for r in rows]
     summary = {

@@ -9,6 +9,7 @@
 LLM calls go through the LLM class, which retries rate limits, timeouts and
 server errors, and turns every failure into a clear LLMError.
 """
+
 import json
 import os
 import re
@@ -28,7 +29,7 @@ from src.crag_graph import CRAGDependencies
 from src.search import search
 
 TOP_K = 5
-FALLBACK_DISTANCE = 0.47   # used by the grader when the LLM cannot help
+FALLBACK_DISTANCE = 0.47  # used by the grader when the LLM cannot help
 MAX_RETRIES = 3
 MAX_WAIT_SECONDS = 30
 
@@ -79,14 +80,14 @@ def _retry_after(error, attempt):
     try:
         wait = float(header)
     except (TypeError, ValueError):
-        wait = 2 ** attempt
+        wait = 2**attempt
     return min(max(wait, 1), MAX_WAIT_SECONDS)
 
 
 class LLM:
     """A small chat helper with retries."""
 
-    def __init__(self, client=None, model=None, max_retries=MAX_RETRIES, sleep=time.sleep):
+    def __init__(self, client=None, model=None, max_retries=MAX_RETRIES, sleep=time.sleep) -> None:
         self._client = client
         self.model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
         self.max_retries = max_retries
@@ -112,11 +113,13 @@ class LLM:
                 wait = _retry_after(error, attempt)
             except (APIConnectionError, InternalServerError):
                 problem = "the API did not respond"
-                wait = min(2 ** attempt, MAX_WAIT_SECONDS)
+                wait = min(2**attempt, MAX_WAIT_SECONDS)
             except AuthenticationError:
                 raise LLMError("The API key was rejected.") from None
             except APIStatusError as error:
-                raise LLMError(f"The API refused the request (status {error.status_code}).") from None
+                raise LLMError(
+                    f"The API refused the request (status {error.status_code})."
+                ) from None
             if attempt < self.max_retries:
                 self.sleep(wait)
         raise LLMError(f"The model is unavailable ({problem}) after {self.max_retries} attempts.")
@@ -141,8 +144,10 @@ class LLM:
         to arrive, a lost connection ends the stream with an LLMError.
         """
         stream = self._create(
-            messages=messages, max_completion_tokens=max_tokens,
-            reasoning_effort="low", stream=True,
+            messages=messages,
+            max_completion_tokens=max_tokens,
+            reasoning_effort="low",
+            stream=True,
         )
         got_text = False
         try:
@@ -160,9 +165,10 @@ class LLM:
 
 
 def _conversation_text(history, limit=4):
-    return "\n".join(
-        f"{m['role']}: {m['content'][:300]}" for m in history[-limit:]
-    ) or "(no earlier conversation)"
+    return (
+        "\n".join(f"{m['role']}: {m['content'][:300]}" for m in history[-limit:])
+        or "(no earlier conversation)"
+    )
 
 
 # ---------------------------------------------------------------- contextualize
@@ -305,7 +311,9 @@ def make_stream_generator(llm):
     def generate_stream(question, documents, history):
         produced = False
         try:
-            for piece in llm.stream(_generator_messages(question, documents, history), max_tokens=900):
+            for piece in llm.stream(
+                _generator_messages(question, documents, history), max_tokens=900
+            ):
                 produced = True
                 yield piece
         except LLMError as error:

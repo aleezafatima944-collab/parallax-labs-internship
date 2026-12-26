@@ -14,6 +14,7 @@ def make_deps(retrieve=None, grade=None, generate=None, rewrite=None, calls=None
         def wrapper(*args):
             calls.setdefault(name, []).append(args)
             return function(*args)
+
         return wrapper
 
     return CRAGDependencies(
@@ -27,8 +28,13 @@ def make_deps(retrieve=None, grade=None, generate=None, rewrite=None, calls=None
 def test_graph_has_the_expected_nodes():
     graph = build_graph(make_deps())
     names = set(graph.get_graph().nodes)
-    assert {"retrieve_node", "grade_documents_node", "generate_node",
-            "rewrite_query_node", "fallback_node"} <= names
+    assert {
+        "retrieve_node",
+        "grade_documents_node",
+        "generate_node",
+        "rewrite_query_node",
+        "fallback_node",
+    } <= names
 
 
 def test_good_documents_go_straight_to_generate():
@@ -117,7 +123,12 @@ def test_tool_logs_show_the_retry_loop():
     deps = make_deps(grade=lambda query, docs: [])
     state = run_turn(build_graph(deps, max_iterations=2), "q", max_iterations=2)
     assert [log["node"] for log in state["tool_logs"]] == [
-        "retrieve", "grade", "rewrite", "retrieve", "grade", "fallback"
+        "retrieve",
+        "grade",
+        "rewrite",
+        "retrieve",
+        "grade",
+        "fallback",
     ]
 
 
@@ -127,7 +138,10 @@ def test_history_is_remembered_across_turns():
     run_turn(graph, "First question", thread_id="chat1")
     state = run_turn(graph, "Second question", thread_id="chat1")
     assert [m["content"] for m in state["messages"]] == [
-        "First question", "An answer.", "Second question", "An answer."
+        "First question",
+        "An answer.",
+        "Second question",
+        "An answer.",
     ]
     first_history = calls["generate"][0][2]
     second_history = calls["generate"][1][2]
@@ -178,12 +192,15 @@ def test_langgraph_step_limit_is_a_second_safety_net():
     state = run_turn(graph, "endless", max_iterations=1000, recursion_limit=10)
     assert state["fallback"] is True
     assert "could not find" in state["answer"]
+
+
 # ---------------------------------------------------------------- contextualize (follow-ups)
 def make_deps_with_contextualize(contextualize, calls):
     def record(name, function):
         def wrapper(*args):
             calls.setdefault(name, []).append(args)
             return function(*args)
+
         return wrapper
 
     return CRAGDependencies(
@@ -198,7 +215,9 @@ def make_deps_with_contextualize(contextualize, calls):
 def test_first_turn_does_not_call_contextualize():
     calls = {}
     deps = make_deps_with_contextualize(lambda question, history: "standalone query", calls)
-    state = run_turn(build_graph(deps, checkpointer=MemorySaver()), "First question", thread_id="c1")
+    state = run_turn(
+        build_graph(deps, checkpointer=MemorySaver()), "First question", thread_id="c1"
+    )
     assert "contextualize" not in calls
     assert state["queries_tried"] == ["First question"]
 
@@ -236,7 +255,13 @@ def test_contextualize_step_is_logged():
     state = run_turn(graph, "Second question", thread_id="c1")
     logs = state["tool_logs"]
     assert [log["node"] for log in logs] == [
-        "retrieve", "grade", "generate", "contextualize", "retrieve", "grade", "generate"
+        "retrieve",
+        "grade",
+        "generate",
+        "contextualize",
+        "retrieve",
+        "grade",
+        "generate",
     ]
     assert logs[3]["old_query"] == "Second question"
     assert logs[3]["new_query"] == "standalone query"

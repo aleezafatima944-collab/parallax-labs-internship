@@ -1,4 +1,5 @@
 """Quick check that the Groq API key works and the model answers."""
+
 import os
 import time
 
@@ -8,7 +9,7 @@ from groq import APIConnectionError, AuthenticationError, Groq, RateLimitError
 load_dotenv()
 
 
-def main():
+def main() -> None:
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         print("GROQ_API_KEY is missing. Add it to your .env file.")

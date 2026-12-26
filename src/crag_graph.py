@@ -12,9 +12,10 @@ Streaming: while the graph runs, each node can send live events (status messages
 answer tokens, timings). They only reach the caller when the graph is run with
 stream_mode="custom" (see src/agent_service.py). Otherwise they are ignored.
 """
+
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphRecursionError
@@ -29,18 +30,18 @@ DEFAULT_MAX_ITERATIONS = 3
 class CRAGDependencies:
     """The abilities the graph needs."""
 
-    retrieve: Callable   # (query) -> list of chunk dicts
-    grade: Callable      # (query, chunks) -> the chunks that are relevant
-    generate: Callable   # (question, relevant chunks, history) -> answer text
-    rewrite: Callable    # (question, last query, queries tried, history) -> new query text
+    retrieve: Callable  # (query) -> list of chunk dicts
+    grade: Callable  # (query, chunks) -> the chunks that are relevant
+    generate: Callable  # (question, relevant chunks, history) -> answer text
+    rewrite: Callable  # (question, last query, queries tried, history) -> new query text
     # Optional: (question, history) -> standalone search query. None means "off".
-    contextualize: Optional[Callable] = None
+    contextualize: Callable | None = None
     # Optional: (question, relevant chunks, history) -> iterator of answer pieces.
     # When set, the answer is streamed token by token. None means "write it in one piece".
-    generate_stream: Optional[Callable] = None
+    generate_stream: Callable | None = None
 
 
-def fallback_answer(attempts):
+def fallback_answer(attempts) -> str:
     return (
         f"I could not find conclusive information about that in my knowledge base "
         f"after {attempts} search attempt(s). Please try rephrasing the question "
@@ -48,7 +49,7 @@ def fallback_answer(attempts):
     )
 
 
-def emit(event):
+def emit(event) -> None:
     """Send a live event to the caller. Does nothing when nobody is listening."""
     try:
         get_stream_writer()(event)
@@ -56,11 +57,11 @@ def emit(event):
         pass
 
 
-def status(node, message):
+def status(node, message) -> None:
     emit({"type": "status", "node": node, "message": message})
 
 
-def timing(node, started):
+def timing(node, started) -> None:
     emit({"type": "timing", "node": node, "ms": round((time.perf_counter() - started) * 1000, 1)})
 
 
@@ -80,8 +81,9 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         status("contextualize", f'Searching for: "{standalone}"')
         return {
             "query": standalone,
-            "tool_logs": [{"node": "contextualize", "old_query": question,
-                           "new_query": standalone}],
+            "tool_logs": [
+                {"node": "contextualize", "old_query": question, "new_query": standalone}
+            ],
         }
 
     def retrieve_node(state):
@@ -91,14 +93,26 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         started = time.perf_counter()
         documents = deps.retrieve(query)
         timing("retrieve", started)
-        emit({"type": "retrieved", "iteration": attempt, "query": query,
-              "titles": [d.get("title", "") for d in documents]})
+        emit(
+            {
+                "type": "retrieved",
+                "iteration": attempt,
+                "query": query,
+                "titles": [d.get("title", "") for d in documents],
+            }
+        )
         return {
             "documents": documents,
             "iteration": attempt,
             "queries_tried": state.get("queries_tried", []) + [query],
-            "tool_logs": [{"node": "retrieve", "iteration": attempt,
-                           "query": query, "documents": len(documents)}],
+            "tool_logs": [
+                {
+                    "node": "retrieve",
+                    "iteration": attempt,
+                    "query": query,
+                    "documents": len(documents),
+                }
+            ],
         }
 
     def grade_documents_node(state):
@@ -110,8 +124,14 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         status("grade", f"{len(relevant)} of {len(documents)} passages are relevant.")
         return {
             "relevant_documents": relevant,
-            "tool_logs": [{"node": "grade", "iteration": state.get("iteration", 0),
-                           "checked": len(documents), "relevant": len(relevant)}],
+            "tool_logs": [
+                {
+                    "node": "grade",
+                    "iteration": state.get("iteration", 0),
+                    "checked": len(documents),
+                    "relevant": len(relevant),
+                }
+            ],
         }
 
     def generate_node(state):
@@ -153,7 +173,9 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         status("rewrite", f'New query: "{new_query}"')
         return {
             "query": new_query,
-            "tool_logs": [{"node": "rewrite", "old_query": state["query"], "new_query": new_query}],
+            "tool_logs": [
+                {"node": "rewrite", "old_query": state["query"], "new_query": new_query}
+            ],
         }
 
     def fallback_node(state):
@@ -170,7 +192,7 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             "tool_logs": [{"node": "fallback", "attempts": state.get("iteration", 0)}],
         }
 
-    def route_after_grading(state):
+    def route_after_grading(state) -> str:
         if state.get("relevant_documents"):
             return "generate_node"
         if state.get("iteration", 0) >= max_iterations:
@@ -204,8 +226,13 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
     return workflow.compile(checkpointer=checkpointer)
 
 
-def run_turn(graph, question, thread_id="default", max_iterations=DEFAULT_MAX_ITERATIONS,
-             recursion_limit=None):
+def run_turn(
+    graph,
+    question,
+    thread_id="default",
+    max_iterations=DEFAULT_MAX_ITERATIONS,
+    recursion_limit=None,
+):
     """Run one user turn and return the final state.
 
     LangGraph's own step limit is a second safety net behind max_iterations.

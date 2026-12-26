@@ -71,8 +71,16 @@ def test_calculator_rejects_complex_results():
 
 # ---------------------------------------------------------------- document search
 def make_hits(distance=0.2, text="Aorta is the largest artery."):
-    return [{"chunk_id": "1_0", "doc_id": "1", "title": "Aorta", "chunk_index": 0,
-             "distance": distance, "text": text}]
+    return [
+        {
+            "chunk_id": "1_0",
+            "doc_id": "1",
+            "title": "Aorta",
+            "chunk_index": 0,
+            "distance": distance,
+            "text": text,
+        }
+    ]
 
 
 def test_search_documents_formats_passages(monkeypatch):
@@ -155,7 +163,9 @@ def test_web_search_accepts_dictionary_pages():
 
 
 def test_web_search_respects_max_results():
-    result = web_search(WebSearchArgs(query="topic", max_results=1), fake_get({"query": {"pages": PAGES}}))
+    result = web_search(
+        WebSearchArgs(query="topic", max_results=1), fake_get({"query": {"pages": PAGES}})
+    )
     assert len(result.splitlines()) == 1
 
 

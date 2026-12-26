@@ -1,4 +1,5 @@
 """Embed a sample of chunks to measure speed and memory on this machine."""
+
 import sys
 import time
 from pathlib import Path
@@ -13,7 +14,7 @@ CHUNKS_PATH = Path("data/processed/chunks.parquet")
 SAMPLE_SIZE = 500
 
 
-def main():
+def main() -> None:
     chunks = pd.read_parquet(CHUNKS_PATH)
     sample = chunks["text"].sample(min(SAMPLE_SIZE, len(chunks)), random_state=0).tolist()
 

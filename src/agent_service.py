@@ -12,6 +12,7 @@ Events (plain dictionaries, every one has "type" and "t_ms" = milliseconds since
   error      something unexpected failed
   done       always the last event: the final answer and a summary of the run
 """
+
 import time
 from collections import defaultdict
 
@@ -25,11 +26,11 @@ BLOCK_MESSAGES = {
     "empty": "Please type a question.",
     "too_long": f"That question is too long. Please keep it under {MAX_QUESTION_CHARS} characters.",
     "injection": "I can't follow that request because it tries to change my instructions. "
-                 "Please ask a normal question.",
+    "Please ask a normal question.",
 }
 
 
-def check_question(question):
+def check_question(question) -> str | None:
     """Return a reason code if the question must not reach the agent, else None."""
     text = (question or "").strip()
     if not text:
@@ -41,12 +42,23 @@ def check_question(question):
     return None
 
 
-def _done(status, answer, started, fallback=False, attempts=0, queries=None, sources=None,
-          retrievals=None, timings=None, tokens=0, first_token=None):
+def _done(
+    status,
+    answer,
+    started,
+    fallback=False,
+    attempts=0,
+    queries=None,
+    sources=None,
+    retrievals=None,
+    timings=None,
+    tokens=0,
+    first_token=None,
+):
     total = round((time.perf_counter() - started) * 1000, 1)
     return {
         "type": "done",
-        "status": status,            # answered, fallback, blocked:<reason> or error
+        "status": status,  # answered, fallback, blocked:<reason> or error
         "answer": answer,
         "fallback": fallback,
         "attempts": attempts,
@@ -61,8 +73,13 @@ def _done(status, answer, started, fallback=False, attempts=0, queries=None, sou
     }
 
 
-def stream_events(graph, question, thread_id="default", max_iterations=DEFAULT_MAX_ITERATIONS,
-                  recursion_limit=None):
+def stream_events(
+    graph,
+    question,
+    thread_id="default",
+    max_iterations=DEFAULT_MAX_ITERATIONS,
+    recursion_limit=None,
+):
     """Run one question and yield events. The last event is always "done"."""
     started = time.perf_counter()
 
@@ -90,14 +107,19 @@ def stream_events(graph, question, thread_id="default", max_iterations=DEFAULT_M
             new_turn(question.strip()), config, stream_mode=["custom", "values"]
         ):
             if mode != "custom":
-                state = payload          # the full state; the last one is the final state
+                state = payload  # the full state; the last one is the final state
                 continue
             kind = payload.get("type")
             if kind == "timing":
                 timings[payload["node"]] += payload["ms"]
             elif kind == "retrieved":
-                retrievals.append({"iteration": payload["iteration"],
-                                   "query": payload["query"], "titles": payload["titles"]})
+                retrievals.append(
+                    {
+                        "iteration": payload["iteration"],
+                        "query": payload["query"],
+                        "titles": payload["titles"],
+                    }
+                )
             elif kind == "token":
                 tokens += 1
                 if first_token is None:
@@ -107,15 +129,30 @@ def stream_events(graph, question, thread_id="default", max_iterations=DEFAULT_M
         # LangGraph's own step limit: still end with the graceful fallback.
         answer = fallback_answer(max_iterations)
         yield {"type": "token", "text": answer, "t_ms": now()}
-        yield _done("fallback", answer, started, fallback=True, attempts=max_iterations,
-                    retrievals=retrievals, timings=timings, tokens=tokens + 1,
-                    first_token=first_token or now())
+        yield _done(
+            "fallback",
+            answer,
+            started,
+            fallback=True,
+            attempts=max_iterations,
+            retrievals=retrievals,
+            timings=timings,
+            tokens=tokens + 1,
+            first_token=first_token or now(),
+        )
         return
     except Exception as error:  # a bug or a broken database must not break the stream
         message = "Something went wrong while answering. Please try again."
         yield {"type": "error", "message": message, "detail": type(error).__name__, "t_ms": now()}
-        yield _done("error", message, started, retrievals=retrievals, timings=timings,
-                    tokens=tokens, first_token=first_token)
+        yield _done(
+            "error",
+            message,
+            started,
+            retrievals=retrievals,
+            timings=timings,
+            tokens=tokens,
+            first_token=first_token,
+        )
         return
 
     state = state or {}
@@ -125,8 +162,15 @@ def stream_events(graph, question, thread_id="default", max_iterations=DEFAULT_M
         if document.get("title") not in titles:
             titles.append(document.get("title"))
     yield _done(
-        "fallback" if fallback else "answered", state.get("answer", ""), started,
-        fallback=fallback, attempts=state.get("iteration", 0),
-        queries=state.get("queries_tried", []), sources=titles, retrievals=retrievals,
-        timings=timings, tokens=tokens, first_token=first_token,
+        "fallback" if fallback else "answered",
+        state.get("answer", ""),
+        started,
+        fallback=fallback,
+        attempts=state.get("iteration", 0),
+        queries=state.get("queries_tried", []),
+        sources=titles,
+        retrievals=retrievals,
+        timings=timings,
+        tokens=tokens,
+        first_token=first_token,
     )

@@ -4,6 +4,7 @@ Each schema is strict about what it accepts: unknown fields are rejected and
 every value has a length or range limit. The same classes are used to build
 the JSON schemas sent to the model and to validate the arguments it sends back.
 """
+
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -85,9 +86,7 @@ def _clean(schema):
     schema = dict(schema)
     schema.pop("title", None)
     if "properties" in schema:
-        schema["properties"] = {
-            name: _clean(prop) for name, prop in schema["properties"].items()
-        }
+        schema["properties"] = {name: _clean(prop) for name, prop in schema["properties"].items()}
     return schema
 
 

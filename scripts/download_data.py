@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -8,7 +7,7 @@ NUM_DOCS = 6000
 OUTPUT_PATH = Path("data/raw/wiki_raw.jsonl")
 
 
-def main():
+def main() -> None:
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     dataset = load_dataset(

@@ -4,6 +4,7 @@ Usage:
     python scripts/search_demo.py "Who was the 16th president of the United States?"
     python scripts/search_demo.py "what is anarchism" --top-k 3
 """
+
 import argparse
 import sys
 import time
@@ -16,7 +17,7 @@ from src.search import search
 from src.vectorstore import get_collection
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("query", nargs="+", help="your question")
     parser.add_argument("--top-k", type=int, default=5)
@@ -37,7 +38,9 @@ def main():
     print(f"Searched {collection.count()} chunks in {milliseconds:.0f} ms\n")
     for rank, hit in enumerate(hits, start=1):
         snippet = hit["text"][:200].replace("\n", " ")
-        print(f"{rank}. {hit['title']} (chunk {hit['chunk_index']}) | distance {hit['distance']:.3f}")
+        print(
+            f"{rank}. {hit['title']} (chunk {hit['chunk_index']}) | distance {hit['distance']:.3f}"
+        )
         print(f"   {snippet}...\n")
 
 

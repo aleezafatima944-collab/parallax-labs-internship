@@ -11,6 +11,7 @@ Run it:   uvicorn src.api:app --port 8000      (interactive docs: http://127.0.0
 The agent itself is synchronous (Groq client, ChromaDB). The endpoints run it in
 worker threads, so one slow question never blocks the other requests.
 """
+
 import json
 import os
 import uuid
@@ -36,17 +37,20 @@ THREAD_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
-    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS,
-                          description="The question to ask the agent.")
+    question: str = Field(
+        min_length=1, max_length=MAX_QUESTION_CHARS, description="The question to ask the agent."
+    )
     thread_id: str | None = Field(
-        default=None, pattern=THREAD_PATTERN,
+        default=None,
+        pattern=THREAD_PATTERN,
         description="Conversation name. Use the same one to continue a conversation. "
-                    "A new one is created when it is left out.")
+        "A new one is created when it is left out.",
+    )
 
 
 class ChatResponse(BaseModel):
     thread_id: str
-    status: str                  # answered, fallback, blocked:<reason> or error
+    status: str  # answered, fallback, blocked:<reason> or error
     answer: str
     fallback: bool
     attempts: int
@@ -58,7 +62,7 @@ class ChatResponse(BaseModel):
 
 
 # ---------------------------------------------------------------- helpers
-def sse(event_type, data):
+def sse(event_type, data) -> str:
     """Format one Server-Sent Event."""
     return f"event: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -114,7 +118,7 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
     app = FastAPI(
         title="Corrective RAG Agent API",
         description="A LangGraph agent that searches Wikipedia articles, grades the results, "
-                    "rewrites poor queries and streams its progress live.",
+        "rewrites poor queries and streams its progress live.",
         version="1.0.0",
         lifespan=lifespan,
     )
@@ -137,9 +141,10 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
         done = events[-1]
         if done["status"] == "error":
             response.status_code = 500
-        return ChatResponse(thread_id=thread_id, **{
-            key: done[key] for key in ChatResponse.model_fields if key != "thread_id"
-        })
+        return ChatResponse(
+            thread_id=thread_id,
+            **{key: done[key] for key in ChatResponse.model_fields if key != "thread_id"},
+        )
 
     @app.post("/api/chat/stream")
     async def chat_stream(body: ChatRequest, graph=Depends(get_graph)):

@@ -17,6 +17,7 @@ Kinds of question:
 Grounding check: every number with 3 or more digits in an answer must also appear in the
 tool results. If not, the answer fails as a possible hallucination (rough check).
 """
+
 import json
 import re
 import sys
@@ -135,7 +136,7 @@ def score(kind, expected, answer):
     return result, note
 
 
-def main():
+def main() -> None:
     label = sys.argv[1] if len(sys.argv) > 1 else "baseline"
     out_file = Path("results") / f"evaluation_{label}.json"
 
@@ -149,17 +150,26 @@ def main():
         tools = [call["name"] + ("" if call["ok"] else "(ERROR)") for call in answer.tool_calls]
         print("=" * 70)
         print(f"{number}. [{kind}] {question}")
-        print(f"   {result.upper()} - {note} | status {answer.status} | tools {tools} | tokens {answer.total_tokens}")
+        print(
+            f"   {result.upper()} - {note} | status {answer.status} | tools {tools} | tokens {answer.total_tokens}"
+        )
         print(f"   Answer: {answer.text[:300]}")
-        saved.append({
-            "kind": kind, "question": question, "result": result, "note": note,
-            "status": answer.status, "tools": tools, "tokens": answer.total_tokens,
-            "answer": answer.text,
-            "tool_results": [
-                {"name": call["name"], "ok": call["ok"], "result": call["result"]}
-                for call in answer.tool_calls
-            ],
-        })
+        saved.append(
+            {
+                "kind": kind,
+                "question": question,
+                "result": result,
+                "note": note,
+                "status": answer.status,
+                "tools": tools,
+                "tokens": answer.total_tokens,
+                "answer": answer.text,
+                "tool_results": [
+                    {"name": call["name"], "ok": call["ok"], "result": call["result"]}
+                    for call in answer.tool_calls
+                ],
+            }
+        )
         if not answer.status.startswith("blocked"):
             time.sleep(PAUSE_SECONDS)
 
@@ -174,7 +184,9 @@ def main():
     for kind in ("answer", "maybe", "notfound", "math", "blocked"):
         counts = by_kind[kind]
         total = counts["pass"] + counts["fail"] + counts["error"]
-        print(f"  {kind:9s} pass {counts['pass']}/{total}   fail {counts['fail']}   error {counts['error']}")
+        print(
+            f"  {kind:9s} pass {counts['pass']}/{total}   fail {counts['fail']}   error {counts['error']}"
+        )
     print(f"  TOTAL pass {total_pass}/{len(saved)}")
     print(f"  Possible hallucinations flagged: {flagged}")
 

@@ -1,9 +1,9 @@
 from src.preprocessing import (
-    strip_html,
-    normalize_unicode,
+    clean_text,
     clean_whitespace,
     is_english,
-    clean_text,
+    normalize_unicode,
+    strip_html,
 )
 
 
@@ -23,8 +23,11 @@ def test_normalize_unicode_ligature_and_spaces():
 def test_normalize_unicode_empty_input():
     assert normalize_unicode("") == ""
 
+
 def test_clean_whitespace_collapses_spaces_and_blank_lines():
-    assert clean_whitespace("  Hello     world  \n\n\n\n  Next line  ") == "Hello world\n\nNext line"
+    assert (
+        clean_whitespace("  Hello     world  \n\n\n\n  Next line  ") == "Hello world\n\nNext line"
+    )
 
 
 def test_clean_whitespace_empty_input():

@@ -1,26 +1,24 @@
-
 import json
 import sys
 from pathlib import Path
-
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.preprocessing import clean_text
 from src.metrics import add_length_metrics
+from src.preprocessing import clean_text
 
 RAW_PATH = Path("data/raw/wiki_raw.jsonl")
 OUTPUT_PATH = Path("data/processed/clean_corpus.parquet")
 
 
-def main():
+def main() -> None:
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     kept = []
     total = 0
-    with open(RAW_PATH, "r", encoding="utf-8") as f:
+    with open(RAW_PATH, encoding="utf-8") as f:
         for line in f:
             record = json.loads(line)
             total += 1
@@ -50,7 +48,6 @@ def main():
     print(f"Average tokens per document: {df['token_count'].mean():.0f}")
     print(f"Longest document: {df['token_count'].max()} tokens")
     print(f"Documents over 256 tokens (need chunking): {(df['token_count'] > 256).sum()}")
-
 
 
 if __name__ == "__main__":

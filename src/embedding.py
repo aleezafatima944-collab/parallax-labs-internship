@@ -1,4 +1,5 @@
 """Embedding helpers that log latency and memory use."""
+
 import time
 
 import psutil

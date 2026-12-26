@@ -9,6 +9,7 @@ Run from the project folder:
 Saves results/evaluation_week5.json and results/evaluation_report_week5.md.
 The cases and the scoring rules are in src/evaluation.py.
 """
+
 import argparse
 import json
 import os
@@ -53,13 +54,19 @@ def check_titles(collection, cases):
     return affected
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
-    parser.add_argument("--pause", type=float, default=30.0,
-                        help="seconds to wait between questions (the free tier limits tokens per minute)")
+    parser.add_argument(
+        "--pause",
+        type=float,
+        default=30.0,
+        help="seconds to wait between questions (the free tier limits tokens per minute)",
+    )
     parser.add_argument("--only", nargs="+", help="run only these case ids, for example S1 C2")
-    parser.add_argument("--check-titles", action="store_true", help="only check the expected articles")
+    parser.add_argument(
+        "--check-titles", action="store_true", help="only check the expected articles"
+    )
     args = parser.parse_args()
 
     if not os.getenv("GROQ_API_KEY"):
@@ -91,7 +98,7 @@ def main():
     box["waited_s"] = 0.0
     real_sleep = llm.sleep
 
-    def counted_sleep(seconds):
+    def counted_sleep(seconds) -> None:
         box["waited_s"] += seconds
         real_sleep(seconds)
 
@@ -104,17 +111,26 @@ def main():
     cold_start_ms = (time.perf_counter() - started) * 1000
 
     print(f"Running {len(cases)} cases (pause {args.pause:.0f} s between questions)...")
-    results = run_evaluation(graph, box, cases, judge_llm=None if args.no_judge else llm,
-                             pause=args.pause)
+    results = run_evaluation(
+        graph, box, cases, judge_llm=None if args.no_judge else llm, pause=args.pause
+    )
 
     metrics = summarize(results)
-    meta = {"date": date.today().isoformat(), "model": llm.model, "judge": not args.no_judge,
-            "cold_start_ms": cold_start_ms}
+    meta = {
+        "date": date.today().isoformat(),
+        "model": llm.model,
+        "judge": not args.no_judge,
+        "cold_start_ms": cold_start_ms,
+    }
     report = render_report(metrics, results, meta)
 
     RESULTS_JSON.parent.mkdir(exist_ok=True)
-    RESULTS_JSON.write_text(json.dumps({"meta": meta, "metrics": metrics, "cases": results},
-                                       indent=2, ensure_ascii=False), encoding="utf-8")
+    RESULTS_JSON.write_text(
+        json.dumps(
+            {"meta": meta, "metrics": metrics, "cases": results}, indent=2, ensure_ascii=False
+        ),
+        encoding="utf-8",
+    )
     REPORT_MD.write_text(report, encoding="utf-8")
     print("\n" + report)
     print(f"Saved to {RESULTS_JSON} and {REPORT_MD}")
