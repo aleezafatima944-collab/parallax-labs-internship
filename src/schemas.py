@@ -5,7 +5,10 @@ every value has a length or range limit. The same classes are used to build
 the JSON schemas sent to the model and to validate the arguments it sends back.
 """
 
+from __future__ import annotations
+
 import json
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -36,7 +39,9 @@ class CalculatorArgs(BaseModel):
     expression: str = Field(
         min_length=1,
         max_length=200,
-        description="A math expression such as (12 + 8) * 3 / 4. Allowed: + - * / ** % and brackets.",
+        description=(
+            "A math expression such as (12 + 8) * 3 / 4. Allowed: + - * / ** % and brackets."
+        ),
     )
 
 
@@ -58,16 +63,17 @@ class WebSearchArgs(BaseModel):
     )
 
 
-# tool name -> (argument schema, description the model reads to decide when to use it)
-TOOL_SPECS = {
+TOOL_SPECS: dict[str, tuple[type[BaseModel], str]] = {
     "search_documents": (
         SearchDocumentsArgs,
         "Search the local knowledge base of Wikipedia articles (titles starting with A) "
-        "for passages that answer a factual question. Returns the best passages with article titles.",
+        "for passages that answer a factual question. Returns the best passages with article "
+        "titles.",
     ),
     "calculator": (
         CalculatorArgs,
-        "Evaluate a math expression exactly. Use it for any arithmetic instead of calculating yourself.",
+        "Evaluate a math expression exactly. Use it for any arithmetic instead of calculating "
+        "yourself.",
     ),
     "web_search": (
         WebSearchArgs,
@@ -81,18 +87,24 @@ class ToolArgumentError(ValueError):
     """The model sent an unknown tool or arguments that are not valid."""
 
 
-def _clean(schema):
+def _clean(schema: dict[str, Any]) -> dict[str, Any]:
     """Drop 'title' entries from a JSON schema, because they only waste tokens."""
-    schema = dict(schema)
-    schema.pop("title", None)
-    if "properties" in schema:
-        schema["properties"] = {name: _clean(prop) for name, prop in schema["properties"].items()}
-    return schema
+    cleaned = dict(schema)
+    cleaned.pop("title", None)
+    if "properties" in cleaned:
+        cleaned["properties"] = {
+            name: _clean(prop) for name, prop in cleaned["properties"].items()
+        }
+    return cleaned
 
 
-def tool_definitions():
-    """Return the tool list in the format the chat API expects."""
-    definitions = []
+def tool_definitions() -> list[dict[str, Any]]:
+    """Return the tool list in the format the chat API expects.
+
+    Returns:
+        List of OpenAI/Groq-compatible tool definition dictionaries.
+    """
+    definitions: list[dict[str, Any]] = []
     for name, (model, description) in TOOL_SPECS.items():
         schema = _clean(model.model_json_schema())
         schema.pop("description", None)
@@ -109,10 +121,18 @@ def tool_definitions():
     return definitions
 
 
-def validate_arguments(name, raw_arguments):
-    """Check a tool call from the model. Returns the validated arguments object.
+def validate_arguments(name: str, raw_arguments: str | None) -> BaseModel:
+    """Check a tool call from the model and return the validated arguments object.
 
-    Raises ToolArgumentError with a message the model can read and learn from.
+    Args:
+        name: Tool name requested by the model.
+        raw_arguments: JSON string of arguments sent by the model.
+
+    Returns:
+        Validated Pydantic argument model instance.
+
+    Raises:
+        ToolArgumentError: If the tool name is unknown or arguments fail validation.
     """
     if name not in TOOL_SPECS:
         available = ", ".join(TOOL_SPECS)
