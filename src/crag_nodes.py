@@ -10,10 +10,14 @@ LLM calls go through the LLM class, which retries rate limits, timeouts and
 server errors, and turns every failure into a clear LLMError.
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re
 import time
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING, Any
 
 from groq import (
     APIConnectionError,
@@ -28,8 +32,12 @@ from pydantic import BaseModel
 from src.crag_graph import CRAGDependencies
 from src.search import search
 
+if TYPE_CHECKING:
+    from chromadb.api.models.Collection import Collection
+    from sentence_transformers import SentenceTransformer
+
 TOP_K = 5
-FALLBACK_DISTANCE = 0.47  # used by the grader when the LLM cannot help
+FALLBACK_DISTANCE = 0.47
 MAX_RETRIES = 3
 MAX_WAIT_SECONDS = 30
 
@@ -70,31 +78,38 @@ class LLMError(Exception):
     """The language model could not give a usable reply."""
 
 
-# ---------------------------------------------------------------- the LLM wrapper
-def _retry_after(error, attempt):
+def _retry_after(error: APIStatusError, attempt: int) -> float:
     """Seconds to wait after a rate limit: the server's hint, or a growing delay."""
-    header = None
+    header: str | None = None
     response = getattr(error, "response", None)
     if response is not None:
         header = response.headers.get("retry-after")
     try:
-        wait = float(header)
+        wait = float(header) if header is not None else float(2**attempt)
     except (TypeError, ValueError):
-        wait = 2**attempt
-    return min(max(wait, 1), MAX_WAIT_SECONDS)
+        wait = float(2**attempt)
+    return float(min(max(wait, 1), MAX_WAIT_SECONDS))
 
 
 class LLM:
     """A small chat helper with retries."""
 
-    def __init__(self, client=None, model=None, max_retries=MAX_RETRIES, sleep=time.sleep) -> None:
+    def __init__(
+        self,
+        client: Groq | None = None,
+        model: str | None = None,
+        max_retries: int = MAX_RETRIES,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """Initialize the LLM client wrapper with retry settings."""
         self._client = client
         self.model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
         self.max_retries = max_retries
         self.sleep = sleep
 
     @property
-    def client(self):
+    def client(self) -> Groq:
+        """Return the active Groq client, creating it from GROQ_API_KEY if needed."""
         if self._client is None:
             api_key = os.getenv("GROQ_API_KEY")
             if not api_key:
@@ -102,18 +117,30 @@ class LLM:
             self._client = Groq(api_key=api_key, timeout=30.0, max_retries=0)
         return self._client
 
-    def _create(self, **kwargs):
+    def _create(
+        self,
+        messages: list[dict[str, str]],
+        max_tokens: int,
+        *,
+        stream: bool = False,
+    ) -> object:
         """Call the API, retrying rate limits, timeouts and server errors."""
         problem = "unknown problem"
         for attempt in range(1, self.max_retries + 1):
             try:
-                return self.client.chat.completions.create(model=self.model, **kwargs)
+                return self.client.chat.completions.create(  # type: ignore[call-overload]
+                    model=self.model,
+                    messages=messages,
+                    max_completion_tokens=max_tokens,
+                    reasoning_effort="low",
+                    stream=stream,
+                )
             except RateLimitError as error:
                 problem = "rate limit reached"
                 wait = _retry_after(error, attempt)
             except (APIConnectionError, InternalServerError):
                 problem = "the API did not respond"
-                wait = min(2**attempt, MAX_WAIT_SECONDS)
+                wait = float(min(2**attempt, MAX_WAIT_SECONDS))
             except AuthenticationError:
                 raise LLMError("The API key was rejected.") from None
             except APIStatusError as error:
@@ -124,58 +151,47 @@ class LLM:
                 self.sleep(wait)
         raise LLMError(f"The model is unavailable ({problem}) after {self.max_retries} attempts.")
 
-    def chat(self, messages, max_tokens=800):
+    def chat(self, messages: list[dict[str, str]], max_tokens: int = 800) -> str:
         """Send messages and return the reply text. Raises LLMError on failure."""
-        response = self._create(
-            messages=messages, max_completion_tokens=max_tokens, reasoning_effort="low"
-        )
+        response: Any = self._create(messages=messages, max_tokens=max_tokens, stream=False)
         choice = response.choices[0]
         content = (choice.message.content or "").strip()
         if not content:
             raise LLMError(
                 f"The model returned an empty reply (finish reason: {choice.finish_reason})."
             )
-        return content
+        return str(content)
 
-    def stream(self, messages, max_tokens=900):
-        """Yield the reply piece by piece. Raises LLMError on failure.
-
-        Retries only happen while the stream is being opened. Once text has started
-        to arrive, a lost connection ends the stream with an LLMError.
-        """
-        stream = self._create(
-            messages=messages,
-            max_completion_tokens=max_tokens,
-            reasoning_effort="low",
-            stream=True,
-        )
+    def stream(self, messages: list[dict[str, str]], max_tokens: int = 900) -> Iterator[str]:
+        """Yield the reply piece by piece. Raises LLMError on failure."""
+        response_stream: Any = self._create(messages=messages, max_tokens=max_tokens, stream=True)
         got_text = False
         try:
-            for chunk in stream:
+            for chunk in response_stream:
                 if not chunk.choices:
                     continue
                 piece = chunk.choices[0].delta.content
                 if piece:
                     got_text = True
-                    yield piece
-        except Exception:  # the connection broke in the middle of the stream
+                    yield str(piece)
+        except Exception:
             raise LLMError("The connection was lost while the answer was streaming.") from None
         if not got_text:
             raise LLMError("The model returned an empty reply.")
 
 
-def _conversation_text(history, limit=4):
+def _conversation_text(history: list[dict[str, Any]], limit: int = 4) -> str:
+    """Format the most recent conversation turns as plain text."""
     return (
         "\n".join(f"{m['role']}: {m['content'][:300]}" for m in history[-limit:])
         or "(no earlier conversation)"
     )
 
 
-# ---------------------------------------------------------------- contextualize
-def make_contextualizer(llm):
+def make_contextualizer(llm: LLM) -> Callable[[str, list[dict[str, Any]]], str]:
     """Return contextualize(question, history) -> a standalone search query."""
 
-    def contextualize(question, history):
+    def contextualize(question: str, history: list[dict[str, Any]]) -> str:
         messages = [
             {"role": "system", "content": CONTEXTUALIZER_PROMPT},
             {
@@ -195,31 +211,37 @@ def make_contextualizer(llm):
     return contextualize
 
 
-# ---------------------------------------------------------------- retrieve
-def make_retriever(collection=None, model=None, top_k=TOP_K):
+def make_retriever(
+    collection: Collection | None = None,
+    model: SentenceTransformer | None = None,
+    top_k: int = TOP_K,
+) -> Callable[[str], list[dict[str, Any]]]:
     """Return retrieve(query). The database and embedding model load on first use."""
-    resources = {"collection": collection, "model": model}
+    active_collection = collection
+    active_model = model
 
-    def retrieve(query):
-        if resources["collection"] is None:
+    def retrieve(query: str) -> list[dict[str, Any]]:
+        nonlocal active_collection, active_model
+        if active_collection is None:
             from src.vectorstore import get_collection
 
-            resources["collection"] = get_collection()
-        if resources["model"] is None:
+            active_collection = get_collection()
+        if active_model is None:
             from src.embedding import load_model
 
-            resources["model"] = load_model()
-        return search(resources["collection"], resources["model"], query, n_results=top_k)
+            active_model = load_model()
+        return search(active_collection, active_model, query, n_results=top_k)
 
     return retrieve
 
 
-# ---------------------------------------------------------------- grade
 class GradeResult(BaseModel):
+    """Structured JSON schema for document relevance grading."""
+
     relevant: list[int]
 
 
-def _parse_grade(raw):
+def _parse_grade(raw: str) -> set[int]:
     """Read the passage numbers out of the grader's reply."""
     match = re.search(r"\{.*\}", raw, re.DOTALL)
     if not match:
@@ -227,14 +249,15 @@ def _parse_grade(raw):
     return set(GradeResult.model_validate(json.loads(match.group(0))).relevant)
 
 
-def _within_distance(documents):
+def _within_distance(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filter documents using the cosine distance fallback cutoff."""
     return [d for d in documents if d.get("distance", 1.0) <= FALLBACK_DISTANCE]
 
 
-def make_grader(llm):
+def make_grader(llm: LLM) -> Callable[[str, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Return grade(query, documents): the documents the LLM judges relevant."""
 
-    def grade(query, documents):
+    def grade(query: str, documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not documents:
             return []
         passages = "\n".join(
@@ -253,11 +276,16 @@ def make_grader(llm):
     return grade
 
 
-# ---------------------------------------------------------------- rewrite
-def make_rewriter(llm):
+def make_rewriter(llm: LLM) -> Callable[[str, str, list[str], list[dict[str, Any]]], str]:
     """Return rewrite(question, last_query, queries_tried, history) -> new query."""
 
-    def rewrite(question, last_query, queries_tried, history):
+    def rewrite(
+        question: str,
+        last_query: str,
+        queries_tried: list[str],
+        history: list[dict[str, Any]],
+    ) -> str:
+        _ = last_query
         tried = "; ".join(queries_tried) or "(none)"
         messages = [
             {"role": "system", "content": REWRITER_PROMPT},
@@ -279,21 +307,29 @@ def make_rewriter(llm):
     return rewrite
 
 
-# ---------------------------------------------------------------- generate
-def _generator_messages(question, documents, history):
+def _generator_messages(
+    question: str,
+    documents: list[dict[str, Any]],
+    history: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """Build system, history, and grounded passage prompt messages for the generator."""
     passages = "\n\n".join(
         f"[{i}] {d['title']}: {d['text'][:600]}" for i, d in enumerate(documents, start=1)
     )
-    messages = [{"role": "system", "content": GENERATOR_PROMPT}]
-    messages += [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
+    messages: list[dict[str, str]] = [{"role": "system", "content": GENERATOR_PROMPT}]
+    messages += [{"role": str(m["role"]), "content": str(m["content"])} for m in history[-6:]]
     messages.append({"role": "user", "content": f"Passages:\n{passages}\n\nQuestion: {question}"})
     return messages
 
 
-def make_generator(llm):
+def make_generator(llm: LLM) -> Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], str]:
     """Return generate(question, documents, history) -> answer text."""
 
-    def generate(question, documents, history):
+    def generate(
+        question: str,
+        documents: list[dict[str, Any]],
+        history: list[dict[str, Any]],
+    ) -> str:
         try:
             return llm.chat(_generator_messages(question, documents, history), max_tokens=900)
         except LLMError as error:
@@ -305,10 +341,16 @@ def make_generator(llm):
     return generate
 
 
-def make_stream_generator(llm):
+def make_stream_generator(
+    llm: LLM,
+) -> Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], Iterator[str]]:
     """Return generate_stream(question, documents, history) -> iterator of answer pieces."""
 
-    def generate_stream(question, documents, history):
+    def generate_stream(
+        question: str,
+        documents: list[dict[str, Any]],
+        history: list[dict[str, Any]],
+    ) -> Iterator[str]:
         produced = False
         try:
             for piece in llm.stream(
@@ -328,15 +370,19 @@ def make_stream_generator(llm):
     return generate_stream
 
 
-# ---------------------------------------------------------------- everything together
-def build_dependencies(llm=None, collection=None, model=None, streaming=False):
+def build_dependencies(
+    llm: LLM | None = None,
+    collection: Collection | None = None,
+    model: SentenceTransformer | None = None,
+    streaming: bool = False,
+) -> CRAGDependencies:
     """The real abilities for build_graph(). streaming=True streams the answer token by token."""
-    llm = llm or LLM()
+    active_llm = llm or LLM()
     return CRAGDependencies(
         retrieve=make_retriever(collection, model),
-        grade=make_grader(llm),
-        generate=make_generator(llm),
-        rewrite=make_rewriter(llm),
-        contextualize=make_contextualizer(llm),
-        generate_stream=make_stream_generator(llm) if streaming else None,
+        grade=make_grader(active_llm),
+        generate=make_generator(active_llm),
+        rewrite=make_rewriter(active_llm),
+        contextualize=make_contextualizer(active_llm),
+        generate_stream=make_stream_generator(active_llm) if streaming else None,
     )
