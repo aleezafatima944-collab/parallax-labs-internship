@@ -1,6 +1,118 @@
 # Parallax Labs Internship
 
-Hi, I'm Aleeza. This is the single repository for my whole Parallax Labs internship. Every week I'll add my new work here and update this README with what changed, what got installed, and how to run it.
+# Corrective RAG (CRAG) Agent & Streaming API — Parallax Labs Internship
+
+Hi, I'm Aleeza Fatima. This repository holds my end-to-end AI Engineering project built across six weeks at Parallax Labs. It starts from raw Wikipedia ingestion and semantic search, and grows into a self-correcting LangGraph agent with SQLite memory, guardrails, automated evaluation, and a streaming FastAPI service.
+
+## Problem Statement
+
+Standard RAG pipelines often retrieve irrelevant chunks or lose context during follow-up questions, leading to unsupported answers. I built a **Corrective RAG (CRAG)** workflow that rewrites follow-up questions using conversation history, grades retrieved passages before answering, rewrites weak queries up to three times, and refuses honestly when evidence is missing—exposed over both an interactive CLI and a Server-Sent Events (SSE) API.
+
+## System Architecture
+
+Full architecture notes are also available in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+```mermaid
+flowchart TD
+    Start([User Query + thread_id]) --> API[FastAPI Layer<br/>POST /api/chat or /api/chat/stream]
+    API --> Guard{Input Guardrails<br/>Empty / Length / Prompt Injection?}
+    
+    Guard -- Blocked --> BlockResp([Return 422 or blocked:injection])
+    Guard -- Allowed --> LoadMem[(SQLite Checkpointer<br/>data/agent_memory.db)]
+    
+    LoadMem --> CheckHist{Conversation History Exists?}
+    CheckHist -- Yes --> Context[contextualize_node<br/>Rewrite follow-up into standalone query]
+    CheckHist -- No --> Retrieve[retrieve_node<br/>Embed query & search ChromaDB top-5]
+    Context --> Retrieve
+    
+    Retrieve <--> Chroma[(ChromaDB Vector Store<br/>wiki_chunks: 40,825 chunks<br/>all-MiniLM-L6-v2)]
+    Retrieve --> Grade[grade_documents_node<br/>LLM JSON grader / fallback cutoff <= 0.47]
+    
+    Grade --> Route{route_after_grading}
+    
+    Route -- "Relevant chunks found" --> Generate[generate_node<br/>Stream grounded answer from passages]
+    Route -- "None relevant & attempt < 3" --> Rewrite[rewrite_query_node<br/>Improve query using history & tried queries]
+    Route -- "None relevant & attempt == 3" --> Fallback[fallback_node<br/>Honest 'could not find' response]
+    
+    Rewrite --> Retrieve
+    
+    Generate --> SaveMem[(Save State to SQLite)]
+    Fallback --> SaveMem
+    SaveMem --> End([Streamed SSE / JSON Response])
+```
+
+## Setup & Quickstart (Windows PowerShell)
+
+Everything runs on CPU (Python 3.11.9) without a GPU.
+
+```powershell
+# 1. Activate virtual environment and install dependencies
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Add your Groq key in .env (git-ignored)
+# GROQ_API_KEY=your_key_here
+# GROQ_MODEL=openai/gpt-oss-20b
+
+# 3. Run the unit test suite (258 tests, zero API calls)
+python -m pytest tests -v
+
+# 4. Run the CLI walk-through (offline replay uses 0 API calls)
+python scripts/cli_walkthrough.py --replay
+# Or run a live 2-turn session:
+python scripts/cli_walkthrough.py --no-prompt
+
+# 5. Start the FastAPI streaming server
+python -m uvicorn src.api:app --port 8000
+```
+
+## Benchmark Summary (Weeks 1–5)
+
+* **Week 1 (Corpus Cleaning):** 6,000 raw Wikipedia articles cleaned -> **5,982 kept** (73 HTML-stripped, 18 dropped).
+* **Week 2 (Chunking & Vector DB):** 132,595 chunks (~138 tokens avg); **40,825 chunks** (first 1,000 articles) indexed in ChromaDB (`all-MiniLM-L6-v2`, cosine). Retrieval on 10 queries: **Hit@1 9/10**, **Hit@5 10/10**, **12.5 ms** mean latency.
+* **Week 3 (Function-Calling Engine):** 3 tools (`search_documents`, AST `calculator`, Wikipedia `web_search`) + guardrails (0.47 distance cutoff); **27/27** on local eval set (109 tests).
+* **Week 4 (LangGraph CRAG Agent):** **14/15 passed** (answer 6/7, follow-up 4/4, unanswerable 4/4) with `contextualize_node` and `SqliteSaver` memory (157 tests).
+* **Week 5 (FastAPI SSE & 30-Case Evaluation, Run 2):**
+  * **Pass Rate:** **26/30** (simple 10/10, complex 5/8, ambiguous 6/6, adversarial 5/6; 21/24 clean non-throttled runs).
+  * **Retrieval:** Precision@1 **88.0%**, Precision@3 **86.7%**, Precision@5 **84.0%**, Hit@5 **100%**.
+  * **Groundedness:** **0/22** rule-based hallucinations and **0/22** LLM-judge hallucinations.
+  * **Latency (clean, 24 queries):** Mean **1.20 s**, p50 **1.12 s**, p95 **1.68 s**, TTFT mean **1.13 s** (cold start: 31.6 s; warm first query: 2.4 s).
+
+## Sample Multi-Turn Execution Log
+
+Captured from `python scripts/cli_walkthrough.py` (saved in [`results/cli_walkthrough_transcript.json`](results/cli_walkthrough_transcript.json)):
+
+```text
+--- Turn 1 ---
+User > What is Aardvark?
+  [node] retrieve: {'node': 'retrieve', 'iteration': 1, 'query': 'What is Aardvark?', 'documents': 5}
+  [node] grade: {'node': 'grade', 'iteration': 1, 'checked': 5, 'relevant': 2}
+  [node] generate: {'node': 'generate', 'sources': 2}
+
+Agent > The passages describe the aardvark as a medium-sized, burrowing, nocturnal mammal native to Africa, the only living species of the order Tubulidentata, with a long pig-like snout used to sniff out food, and that it feeds on ants and termites. (Sources: Aardvark article)
+
+--- Turn 2 ---
+User > Where does it live?
+  [node] contextualize: {'node': 'contextualize', 'old_query': 'Where does it live?', 'new_query': 'Where does the aardvark live?'}
+  [node] retrieve: {'node': 'retrieve', 'iteration': 1, 'query': 'Where does the aardvark live?', 'documents': 5}
+  [node] grade: {'node': 'grade', 'iteration': 1, 'checked': 5, 'relevant': 4}
+  [node] generate: {'node': 'generate', 'sources': 4}
+
+Agent > The passages say that the aardvark lives in sub-Saharan Africa, in savannas, grasslands, woodlands and bushland, and is found over much of the southern two-thirds of the continent, avoiding mainly rocky areas and swamp forest. (Sources: Aardvark article)
+```
+
+## Code Quality Gates & Honest Limits
+
+* **Quality Checks:** Configured via [`pyproject.toml`](pyproject.toml) (PEP 8 with agreed 99-char line length, Google docstrings, strict `mypy` typing) and verified with `python scripts/check_quality.py` and `pytest` (**258 passed**).
+* **Honest Limitations:**
+  * The 30 evaluation cases were written by me against articles known to exist in the 1,000-article subset (titles starting with A), so scores are optimistic and vary slightly between runs (27/30 vs. 26/30).
+  * Free-tier Groq limits (`openai/gpt-oss-20b`: 10 RPM, 100 RPD) capped the last four adversarial runs (V3–V6) during full evaluation.
+  * Multi-entity comparisons (e.g., comparing two people) use a single search query rather than decomposing into two searches, and `Precision@K` checks article titles rather than exact paragraph spans.
+  * The FastAPI service is a single-user demo without authentication or per-user rate limiting.
+
+---
+
+## Development Log (Weeks 1–5)
 
 ---
 
