@@ -1,11 +1,36 @@
 """Semantic similarity search over the ChromaDB chunk collection."""
 
+from __future__ import annotations
 
-def search(collection, model, query, n_results=5):
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from chromadb.api.models.Collection import Collection
+    from sentence_transformers import SentenceTransformer
+
+
+def search(
+    collection: Collection,
+    model: SentenceTransformer,
+    query: str,
+    n_results: int = 5,
+) -> list[dict[str, Any]]:
     """Return the n_results chunks closest in meaning to the query.
 
     Each hit is a dict with chunk_id, doc_id, title, chunk_index, distance and text.
     A smaller cosine distance means a more similar chunk.
+
+    Args:
+        collection: ChromaDB collection containing embedded document chunks.
+        model: SentenceTransformer model used to encode the search query.
+        query: Natural-language search query string.
+        n_results: Maximum number of nearest chunks to retrieve.
+
+    Returns:
+        List of dictionaries representing the top matching chunks.
+
+    Raises:
+        ValueError: If ``query`` is empty or contains only whitespace.
     """
     if not query or not query.strip():
         raise ValueError("query must not be empty")
@@ -24,12 +49,18 @@ def search(collection, model, query, n_results=5):
         include=["documents", "metadatas", "distances"],
     )
 
-    hits = []
+    ids = result["ids"][0]
+    documents = result["documents"][0] if result["documents"] else []
+    metadatas = result["metadatas"][0] if result["metadatas"] else []
+    distances = result["distances"][0] if result["distances"] else []
+
+    hits: list[dict[str, Any]] = []
     for chunk_id, text, meta, distance in zip(
-        result["ids"][0],
-        result["documents"][0],
-        result["metadatas"][0],
-        result["distances"][0],
+        ids,
+        documents,
+        metadatas,
+        distances,
+        strict=True,
     ):
         hits.append(
             {

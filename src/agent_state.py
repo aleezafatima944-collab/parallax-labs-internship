@@ -1,22 +1,33 @@
+"""LangGraph state schema and turn-initialization helper for the CRAG agent."""
+
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, Any, TypedDict
 
 
 class AgentState(TypedDict, total=False):
-    messages: Annotated[list, operator.add]  # conversation history: {"role", "content"} (adds up)
-    tool_logs: Annotated[list, operator.add]  # one record per node run (adds up)
-    question: str  # the user's latest question
-    query: str  # the search query in use (may be rewritten)
-    queries_tried: list  # every query tried in this turn
-    documents: list  # chunks returned by the latest retrieval
-    relevant_documents: list  # chunks that passed grading
-    iteration: int  # retrieval attempts made in this turn
-    answer: str  # the final answer for this turn
-    fallback: bool  # True when the agent gave up gracefully
+    """Shared state dictionary passed between LangGraph nodes across turns."""
+
+    messages: Annotated[list[dict[str, Any]], operator.add]
+    tool_logs: Annotated[list[dict[str, Any]], operator.add]
+    question: str
+    query: str
+    queries_tried: list[str]
+    documents: list[dict[str, Any]]
+    relevant_documents: list[dict[str, Any]]
+    iteration: int
+    answer: str
+    fallback: bool
 
 
-def new_turn(question):
-    """The input for one user turn. Resets the per-turn fields and keeps the history."""
+def new_turn(question: str) -> AgentState:
+    """Create initial per-turn state while preserving accumulated history.
+
+    Args:
+        question: The latest user question for this conversation turn.
+
+    Returns:
+        An ``AgentState`` dictionary with per-turn fields reset.
+    """
     return {
         "question": question,
         "query": question,
