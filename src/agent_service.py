@@ -13,8 +13,12 @@ Events (plain dictionaries, every one has "type" and "t_ms" = milliseconds since
   done       always the last event: the final answer and a summary of the run
 """
 
+from __future__ import annotations
+
 import time
 from collections import defaultdict
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
 
 from langgraph.errors import GraphRecursionError
 
@@ -22,15 +26,20 @@ from src.agent_state import new_turn
 from src.crag_graph import DEFAULT_MAX_ITERATIONS, fallback_answer
 from src.guardrails import MAX_QUESTION_CHARS, find_injection
 
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
+
 BLOCK_MESSAGES = {
     "empty": "Please type a question.",
-    "too_long": f"That question is too long. Please keep it under {MAX_QUESTION_CHARS} characters.",
+    "too_long": (
+        f"That question is too long. Please keep it under {MAX_QUESTION_CHARS} characters."
+    ),
     "injection": "I can't follow that request because it tries to change my instructions. "
     "Please ask a normal question.",
 }
 
 
-def check_question(question) -> str | None:
+def check_question(question: str | None) -> str | None:
     """Return a reason code if the question must not reach the agent, else None."""
     text = (question or "").strip()
     if not text:
@@ -43,22 +52,23 @@ def check_question(question) -> str | None:
 
 
 def _done(
-    status,
-    answer,
-    started,
-    fallback=False,
-    attempts=0,
-    queries=None,
-    sources=None,
-    retrievals=None,
-    timings=None,
-    tokens=0,
-    first_token=None,
-):
+    status: str,
+    answer: str,
+    started: float,
+    fallback: bool = False,
+    attempts: int = 0,
+    queries: list[str] | None = None,
+    sources: list[str] | None = None,
+    retrievals: list[dict[str, Any]] | None = None,
+    timings: dict[str, float] | None = None,
+    tokens: int = 0,
+    first_token: float | None = None,
+) -> dict[str, Any]:
+    """Build the final done event dictionary summarizing the run."""
     total = round((time.perf_counter() - started) * 1000, 1)
     return {
         "type": "done",
-        "status": status,  # answered, fallback, blocked:<reason> or error
+        "status": status,
         "answer": answer,
         "fallback": fallback,
         "attempts": attempts,
@@ -74,16 +84,16 @@ def _done(
 
 
 def stream_events(
-    graph,
-    question,
-    thread_id="default",
-    max_iterations=DEFAULT_MAX_ITERATIONS,
-    recursion_limit=None,
-):
-    """Run one question and yield events. The last event is always "done"."""
+    graph: CompiledStateGraph,
+    question: str | None,
+    thread_id: str = "default",
+    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    recursion_limit: int | None = None,
+) -> Iterator[dict[str, Any]]:
+    """Run one question and yield events. The last event is always done."""
     started = time.perf_counter()
 
-    def now():
+    def now() -> float:
         return round((time.perf_counter() - started) * 1000, 1)
 
     reason = check_question(question)
@@ -93,21 +103,27 @@ def stream_events(
         yield _done("blocked:" + reason, message, started)
         return
 
+    assert question is not None
     if recursion_limit is None:
         recursion_limit = max_iterations * 3 + 6
-    config = {"configurable": {"thread_id": thread_id}, "recursion_limit": recursion_limit}
+    config: dict[str, Any] = {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": recursion_limit,
+    }
 
-    timings = defaultdict(float)
-    retrievals = []
+    timings: defaultdict[str, float] = defaultdict(float)
+    retrievals: list[dict[str, Any]] = []
     tokens = 0
-    first_token = None
-    state = None
+    first_token: float | None = None
+    state: dict[str, Any] | None = None
     try:
-        for mode, payload in graph.stream(
-            new_turn(question.strip()), config, stream_mode=["custom", "values"]
+        for mode, payload in graph.stream(  # type: ignore[call-overload]
+            new_turn(question.strip()),
+            config,
+            stream_mode=["custom", "values"],
         ):
             if mode != "custom":
-                state = payload  # the full state; the last one is the final state
+                state = payload
                 continue
             kind = payload.get("type")
             if kind == "timing":
@@ -126,7 +142,6 @@ def stream_events(
                     first_token = now()
             yield dict(payload, t_ms=now())
     except GraphRecursionError:
-        # LangGraph's own step limit: still end with the graceful fallback.
         answer = fallback_answer(max_iterations)
         yield {"type": "token", "text": answer, "t_ms": now()}
         yield _done(
@@ -141,7 +156,7 @@ def stream_events(
             first_token=first_token or now(),
         )
         return
-    except Exception as error:  # a bug or a broken database must not break the stream
+    except Exception as error:
         message = "Something went wrong while answering. Please try again."
         yield {"type": "error", "message": message, "detail": type(error).__name__, "t_ms": now()}
         yield _done(
@@ -157,17 +172,18 @@ def stream_events(
 
     state = state or {}
     fallback = bool(state.get("fallback"))
-    titles = []
+    titles: list[str] = []
     for document in state.get("relevant_documents", []):
-        if document.get("title") not in titles:
-            titles.append(document.get("title"))
+        title = document.get("title")
+        if title and title not in titles:
+            titles.append(title)
     yield _done(
         "fallback" if fallback else "answered",
-        state.get("answer", ""),
+        str(state.get("answer", "")),
         started,
         fallback=fallback,
-        attempts=state.get("iteration", 0),
-        queries=state.get("queries_tried", []),
+        attempts=int(state.get("iteration", 0)),
+        queries=list(state.get("queries_tried", [])),
         sources=titles,
         retrievals=retrievals,
         timings=timings,
