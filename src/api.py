@@ -6,22 +6,27 @@ Endpoints:
   POST /api/chat/stream                   ask a question, get live events (Server-Sent Events)
   GET  /api/threads/{thread_id}/history   the saved conversation of one thread
 
-Run it:   uvicorn src.api:app --port 8000      (interactive docs: http://127.0.0.1:8000/docs)
+Run it:   uvicorn src.api:app --port 8000      (interactive docs: http://127.0.0)
 
 The agent itself is synchronous (Groq client, ChromaDB). The endpoints run it in
 worker threads, so one slow question never blocks the other requests.
 """
 
+from __future__ import annotations
+
 import json
 import os
 import uuid
+from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path as FilePath
+from typing import Annotated, Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, StreamingResponse
+from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.agent_service import stream_events
@@ -35,6 +40,8 @@ THREAD_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 
 # ---------------------------------------------------------------- request and response shapes
 class ChatRequest(BaseModel):
+    """Input payload for chat and streaming endpoints."""
+
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
     question: str = Field(
@@ -49,6 +56,8 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    """Structured JSON response returned by POST /api/chat."""
+
     thread_id: str
     status: str  # answered, fallback, blocked:<reason> or error
     answer: str
@@ -62,19 +71,21 @@ class ChatResponse(BaseModel):
 
 
 # ---------------------------------------------------------------- helpers
-def sse(event_type, data) -> str:
+def sse(event_type: str, data: dict[str, Any]) -> str:
     """Format one Server-Sent Event."""
     return f"event: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def sse_stream(graph, question, thread_id):
+def sse_stream(graph: CompiledStateGraph, question: str, thread_id: str) -> Iterator[str]:
     """A sync generator of SSE text. Starlette runs it in a worker thread."""
     yield sse("start", {"type": "start", "thread_id": thread_id})
     for event in stream_events(graph, question, thread_id=thread_id):
         yield sse(event["type"], event)
 
 
-def build_real_graph(stack, db_path=DB_PATH, warm_up=True):
+def build_real_graph(
+    stack: ExitStack, db_path: str = DB_PATH, warm_up: bool = True
+) -> CompiledStateGraph:
     """Build the real agent: Groq model, ChromaDB search and SQLite memory."""
     from langgraph.checkpoint.sqlite import SqliteSaver
 
@@ -88,8 +99,6 @@ def build_real_graph(stack, db_path=DB_PATH, warm_up=True):
     saver = stack.enter_context(SqliteSaver.from_conn_string(db_path))
     deps = build_dependencies(streaming=True)
     if warm_up:
-        # Load the embedding model and the database now (about 30 seconds), so the
-        # first real question is fast.
         try:
             deps.retrieve("warm up")
         except Exception as error:
@@ -97,19 +106,27 @@ def build_real_graph(stack, db_path=DB_PATH, warm_up=True):
     return build_graph(deps, checkpointer=saver)
 
 
-def get_graph(request: Request):
-    graph = request.app.state.graph
+def get_graph(request: Request) -> CompiledStateGraph:
+    """Retrieve the active compiled graph from application state or raise HTTP 503."""
+    graph: CompiledStateGraph | None = request.app.state.graph
     if graph is None:
         raise HTTPException(status_code=503, detail="The agent is not ready yet.")
     return graph
 
 
+GraphDep = Annotated[CompiledStateGraph, Depends(get_graph)]
+
+
 # ---------------------------------------------------------------- the app
-def create_app(graph=None, db_path=DB_PATH, warm_up=True):
-    """Create the app. Tests pass a ready graph. Without one, the real agent is built at startup."""
+def create_app(
+    graph: CompiledStateGraph | None = None,
+    db_path: str = DB_PATH,
+    warm_up: bool = True,
+) -> FastAPI:
+    """Create the FastAPI app. Builds the real agent unless a test graph is passed."""
 
     @asynccontextmanager
-    async def lifespan(app):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with ExitStack() as stack:
             if app.state.graph is None:
                 app.state.graph = build_real_graph(stack, db_path, warm_up)
@@ -125,15 +142,15 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
     app.state.graph = graph
 
     @app.get("/", include_in_schema=False)
-    async def root():
+    async def root() -> RedirectResponse:
         return RedirectResponse(url="/docs")
 
     @app.get("/api/health")
-    async def health(request: Request):
+    async def health(request: Request) -> dict[str, str | bool]:
         return {"status": "ok", "agent_ready": request.app.state.graph is not None}
 
     @app.post("/api/chat", response_model=ChatResponse)
-    async def chat(body: ChatRequest, response: Response, graph=Depends(get_graph)):
+    async def chat(body: ChatRequest, response: Response, graph: GraphDep) -> ChatResponse:
         thread_id = body.thread_id or uuid.uuid4().hex
         events = await run_in_threadpool(
             lambda: list(stream_events(graph, body.question, thread_id=thread_id))
@@ -147,7 +164,7 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
         )
 
     @app.post("/api/chat/stream")
-    async def chat_stream(body: ChatRequest, graph=Depends(get_graph)):
+    async def chat_stream(body: ChatRequest, graph: GraphDep) -> StreamingResponse:
         thread_id = body.thread_id or uuid.uuid4().hex
         return StreamingResponse(
             sse_stream(graph, body.question, thread_id),
@@ -156,9 +173,13 @@ def create_app(graph=None, db_path=DB_PATH, warm_up=True):
         )
 
     @app.get("/api/threads/{thread_id}/history")
-    async def history(thread_id: str = Path(pattern=THREAD_PATTERN), graph=Depends(get_graph)):
+    async def history(
+        graph: GraphDep,
+        thread_id: Annotated[str, Path(pattern=THREAD_PATTERN)],
+    ) -> dict[str, Any]:
         saved = await run_in_threadpool(
-            graph.get_state, {"configurable": {"thread_id": thread_id}}
+            graph.get_state,
+            {"configurable": {"thread_id": thread_id}},
         )
         values = saved.values or {}
         return {"thread_id": thread_id, "messages": values.get("messages", [])}
