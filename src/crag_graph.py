@@ -2,7 +2,7 @@
 
 Flow:  contextualize (follow-ups only) -> retrieve -> grade documents -> generate answer
                                                 |
-                                                +-- documents poor -> rewrite query -> retrieve again
+                                                +-- documents poor -> rewrite -> re-retrieve
                                                 +-- too many attempts -> graceful fallback
 
 The nodes get their real abilities (searching, grading, writing) from a
@@ -13,15 +13,22 @@ answer tokens, timings). They only reach the caller when the graph is run with
 stream_mode="custom" (see src/agent_service.py). Otherwise they are ignored.
 """
 
+from __future__ import annotations
+
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
 from src.agent_state import AgentState, new_turn
+
+if TYPE_CHECKING:
+    from langgraph.checkpoint.base import BaseCheckpointSaver
+    from langgraph.graph.state import CompiledStateGraph
 
 DEFAULT_MAX_ITERATIONS = 3
 
@@ -30,18 +37,18 @@ DEFAULT_MAX_ITERATIONS = 3
 class CRAGDependencies:
     """The abilities the graph needs."""
 
-    retrieve: Callable  # (query) -> list of chunk dicts
-    grade: Callable  # (query, chunks) -> the chunks that are relevant
-    generate: Callable  # (question, relevant chunks, history) -> answer text
-    rewrite: Callable  # (question, last query, queries tried, history) -> new query text
-    # Optional: (question, history) -> standalone search query. None means "off".
-    contextualize: Callable | None = None
-    # Optional: (question, relevant chunks, history) -> iterator of answer pieces.
-    # When set, the answer is streamed token by token. None means "write it in one piece".
-    generate_stream: Callable | None = None
+    retrieve: Callable[[str], list[dict[str, Any]]]
+    grade: Callable[[str, list[dict[str, Any]]], list[dict[str, Any]]]
+    generate: Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], str]
+    rewrite: Callable[[str, str, list[str], list[dict[str, Any]]], str]
+    contextualize: Callable[[str, list[dict[str, Any]]], str] | None = None
+    generate_stream: (
+        Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], Iterator[str]] | None
+    ) = None
 
 
-def fallback_answer(attempts) -> str:
+def fallback_answer(attempts: int) -> str:
+    """Return an honest fallback response when retrieval fails after max attempts."""
     return (
         f"I could not find conclusive information about that in my knowledge base "
         f"after {attempts} search attempt(s). Please try rephrasing the question "
@@ -49,26 +56,32 @@ def fallback_answer(attempts) -> str:
     )
 
 
-def emit(event) -> None:
+def emit(event: dict[str, Any]) -> None:
     """Send a live event to the caller. Does nothing when nobody is listening."""
     try:
         get_stream_writer()(event)
-    except RuntimeError:  # called outside a graph run
+    except RuntimeError:
         pass
 
 
-def status(node, message) -> None:
+def status(node: str, message: str) -> None:
+    """Emit a live status message event for a graph node."""
     emit({"type": "status", "node": node, "message": message})
 
 
-def timing(node, started) -> None:
+def timing(node: str, started: float) -> None:
+    """Emit a timing event recording elapsed milliseconds since ``started``."""
     emit({"type": "timing", "node": node, "ms": round((time.perf_counter() - started) * 1000, 1)})
 
 
-def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
+def build_graph(
+    deps: CRAGDependencies,
+    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
+) -> CompiledStateGraph:
     """Create and compile the corrective RAG graph."""
 
-    def contextualize_node(state):
+    def contextualize_node(state: AgentState) -> dict[str, Any]:
         """For a follow-up question, make the first search query stand on its own."""
         question = state["question"]
         history = state.get("messages", [])
@@ -86,7 +99,8 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             ],
         }
 
-    def retrieve_node(state):
+    def retrieve_node(state: AgentState) -> dict[str, Any]:
+        """Embed the active query and retrieve candidate passages."""
         query = state["query"]
         attempt = state.get("iteration", 0) + 1
         status("retrieve", f"Searching the knowledge base (attempt {attempt})...")
@@ -104,7 +118,7 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
         return {
             "documents": documents,
             "iteration": attempt,
-            "queries_tried": state.get("queries_tried", []) + [query],
+            "queries_tried": [*state.get("queries_tried", []), query],
             "tool_logs": [
                 {
                     "node": "retrieve",
@@ -115,7 +129,8 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             ],
         }
 
-    def grade_documents_node(state):
+    def grade_documents_node(state: AgentState) -> dict[str, Any]:
+        """Filter retrieved documents down to those relevant to the query."""
         documents = state.get("documents", [])
         status("grade", "Grading retrieved documents...")
         started = time.perf_counter()
@@ -134,13 +149,14 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             ],
         }
 
-    def generate_node(state):
+    def generate_node(state: AgentState) -> dict[str, Any]:
+        """Generate a grounded answer from relevant passages, streaming if configured."""
         relevant = state["relevant_documents"]
         history = state.get("messages", [])
         status("generate", "Writing the answer...")
         started = time.perf_counter()
         if deps.generate_stream is not None:
-            pieces = []
+            pieces: list[str] = []
             for piece in deps.generate_stream(state["question"], relevant, history):
                 pieces.append(piece)
                 emit({"type": "token", "text": piece})
@@ -159,7 +175,8 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             "tool_logs": [{"node": "generate", "sources": len(relevant)}],
         }
 
-    def rewrite_query_node(state):
+    def rewrite_query_node(state: AgentState) -> dict[str, Any]:
+        """Rewrite a weak query using conversation history and prior attempts."""
         status("rewrite", "Rewriting query...")
         started = time.perf_counter()
         new_query = deps.rewrite(
@@ -178,7 +195,8 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             ],
         }
 
-    def fallback_node(state):
+    def fallback_node(state: AgentState) -> dict[str, Any]:
+        """Produce a graceful fallback answer when max retrieval iterations are reached."""
         status("fallback", "No conclusive answer found. Giving an honest fallback.")
         answer = fallback_answer(state.get("iteration", 0))
         emit({"type": "token", "text": answer})
@@ -192,7 +210,8 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
             "tool_logs": [{"node": "fallback", "attempts": state.get("iteration", 0)}],
         }
 
-    def route_after_grading(state) -> str:
+    def route_after_grading(state: AgentState) -> str:
+        """Choose the next graph node based on graded document relevance and attempt count."""
         if state.get("relevant_documents"):
             return "generate_node"
         if state.get("iteration", 0) >= max_iterations:
@@ -227,24 +246,24 @@ def build_graph(deps, max_iterations=DEFAULT_MAX_ITERATIONS, checkpointer=None):
 
 
 def run_turn(
-    graph,
-    question,
-    thread_id="default",
-    max_iterations=DEFAULT_MAX_ITERATIONS,
-    recursion_limit=None,
-):
-    """Run one user turn and return the final state.
-
-    LangGraph's own step limit is a second safety net behind max_iterations.
-    If it is ever hit, the agent still answers with the graceful fallback.
-    """
+    graph: CompiledStateGraph,
+    question: str,
+    thread_id: str = "default",
+    max_iterations: int = DEFAULT_MAX_ITERATIONS,
+    recursion_limit: int | None = None,
+) -> dict[str, Any]:
+    """Run one user turn and return the final state."""
     if recursion_limit is None:
         recursion_limit = max_iterations * 3 + 6
-    config = {"configurable": {"thread_id": thread_id}, "recursion_limit": recursion_limit}
+    config: dict[str, Any] = {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": recursion_limit,
+    }
     try:
-        return graph.invoke(new_turn(question), config)
+        result: dict[str, Any] = graph.invoke(new_turn(question), config)  # type: ignore[call-overload]
+        return result
     except GraphRecursionError:
-        state = new_turn(question)
-        state["answer"] = fallback_answer(max_iterations)
-        state["fallback"] = True
-        return state
+        fallback_state: dict[str, Any] = dict(new_turn(question))
+        fallback_state["answer"] = fallback_answer(max_iterations)
+        fallback_state["fallback"] = True
+        return fallback_state
