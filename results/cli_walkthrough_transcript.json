@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-12-26T16:29:12.713039+00:00",
+  "thread_id": "walkthrough-20261226-162802",
+  "turns": [
+    {
+      "question": "What is Aardvark?",
+      "steps": [
+        "retrieve: {'node': 'retrieve', 'iteration': 1, 'query': 'What is Aardvark?', 'documents': 5}",
+        "grade: {'node': 'grade', 'iteration': 1, 'checked': 5, 'relevant': 2}",
+        "generate: {'node': 'generate', 'sources': 2}"
+      ],
+      "answer": "The passages describe the aardvark as a medium\u2011sized, burrowing, nocturnal mammal native to Africa, the only living species of the order Tubulidentata, with a long pig\u2011like snout used to sniff out food, and that it feeds on ants and termites. (Sources: Aardvark article)",
+      "latency_s": 68.36,
+      "fallback": false
+    },
+    {
+      "question": "Where does it live?",
+      "steps": [
+        "retrieve: {'node': 'retrieve', 'iteration': 1, 'query': 'What is Aardvark?', 'documents': 5}",
+        "grade: {'node': 'grade', 'iteration': 1, 'checked': 5, 'relevant': 2}",
+        "generate: {'node': 'generate', 'sources': 2}",
+        "contextualize: {'node': 'contextualize', 'old_query': 'Where does it live?', 'new_query': 'Where does the aardvark live?'}",
+        "retrieve: {'node': 'retrieve', 'iteration': 1, 'query': 'Where does the aardvark live?', 'documents': 5}",
+        "grade: {'node': 'grade', 'iteration': 1, 'checked': 5, 'relevant': 4}",
+        "generate: {'node': 'generate', 'sources': 4}"
+      ],
+      "answer": "The passages say that the aardvark lives in sub\u2011Saharan Africa, in savannas, grasslands, woodlands and bushland, and is found over much of the southern two\u2011thirds of the continent, avoiding mainly rocky areas and swamp forest. (Sources: Aardvark article)",
+      "latency_s": 1.67,
+      "fallback": false
+    }
+  ]
+}
